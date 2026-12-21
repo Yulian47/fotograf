@@ -234,10 +234,12 @@ function tint() {
     const hit = near.find(({ r }) => x >= r.left && x < r.right && y >= r.top && y < r.bottom);
     if (!hit) return GROUND;
     const { r, card } = hit;
-    const col = Math.floor(((x - r.left) / r.width) * LIGHTMAP);
-    const line = Math.floor(((y - r.top) / r.height) * LIGHTMAP);
-    const value = card.light[line * LIGHTMAP + col];
-    return hovered && card.el !== hovered ? mix(GROUND, value, 0.3) : value; // решта фото пригашені
+    const over = card.el === hovered;
+    const zoom = over ? 1.12 : 1; // наведений знімок ще й збільшено всередині рамки
+    const cell = (from, size) => Math.floor(((from / size - 0.5) / zoom + 0.5) * LIGHTMAP);
+    const value = card.light[cell(y - r.top, r.height) * LIGHTMAP + cell(x - r.left, r.width)];
+    if (over) return value * (1 - 0.72 * Math.max(1 - (r.bottom - y) / 125, 0)); // затемнення під підписом
+    return hovered ? mix(GROUND, value, 0.3) : value; // решта фото пригашені
   };
   marks.forEach((el, i) => {
     const { x, y, half } = markBoxes[i];
