@@ -7,6 +7,7 @@ const viewer = document.querySelector('.viewer');
 const viewerImg = viewer.querySelector('img');
 const viewerCaption = viewer.querySelector('.viewer-caption');
 let current = 0;
+let viewing = false;
 
 function show(index) {
   current = (index + figures.length) % figures.length;
@@ -26,11 +27,15 @@ function show(index) {
 
 function openViewer(index) {
   show(index);
+  viewing = true;
   viewer.showModal();
   document.documentElement.style.overflow = 'hidden';
 }
 
-viewer.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
+viewer.addEventListener('close', () => {
+  viewing = false;
+  document.documentElement.style.overflow = '';
+});
 viewer.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (!button) return;
@@ -95,6 +100,7 @@ let lastTime = 0;
 let frame = 0;
 let drag = null;
 let dragged = false; // щоб перетягування не відкривало фото
+let pressed = null; // де натиснули кнопку миші
 
 const wrap = (value, size) => ((value % size) + size) % size;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -201,10 +207,11 @@ window.addEventListener('keydown', (e) => {
   moveTo(target + way * 160);
 });
 
-/* Палець або миша: рух уздовж ряду чи колонки тягне їх за собою, рух упоперек — це скрол. */
+/* Палець: рух уздовж ряду чи колонки тягне їх за собою, рух упоперек — це скрол. */
 table.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || !e.isPrimary) return;
   dragged = false;
+  pressed = [e.clientX, e.clientY];
+  if (e.pointerType === 'mouse' || !e.isPrimary) return; // мишею лише скрол
   target = position;
   const box = table.getBoundingClientRect();
   const lines = new Set(cards.map((c) => (columns ? c.inColumn : c.inRow).line)).size;
@@ -274,7 +281,9 @@ table.addEventListener('pointermove', (e) => {
 table.addEventListener('click', (e) => {
   const link = e.target.closest('a');
   if (!link) return;
-  if (dragged) { e.preventDefault(); return; }
+  // e.detail === 0 — натиснуто клавішею Enter
+  const slid = e.detail > 0 && pressed && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 10;
+  if (dragged || slid) { e.preventDefault(); return; }
   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
   const card = cards.find((c) => c.el === link.parentElement);
@@ -283,7 +292,8 @@ table.addEventListener('click', (e) => {
 
 // Клавіша Tab: підсунути фото у фокусі на середину екрана.
 table.addEventListener('focusin', (e) => {
-  if (!e.target.matches(':focus-visible')) return;
+  // Після закриття перегляду фокус повертається на фото: ряди при цьому не рухаємо.
+  if (viewing || !e.target.matches(':focus-visible')) return;
   const c = cards.find((card) => card.el === e.target.parentElement);
   const slot = columns ? c.inColumn : c.inRow;
   const middle = columns ? (table.clientHeight - slot.h) / 2 : (table.clientWidth - slot.w) / 2;

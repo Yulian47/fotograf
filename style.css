@@ -43,11 +43,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* overflow: clip, щоб фокус на фото за краєм не прокручував полотно */
 .table {
   position: relative; flex: 1; min-height: 180px; overflow: hidden; overflow: clip;
-  cursor: grab; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.table.dragging { cursor: grabbing; }
 .table figure { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: var(--radius); background: var(--line); will-change: translate; }
-.table a { display: block; height: 100%; cursor: inherit; }
+.table a { display: block; height: 100%; }
 .table a:focus-visible { outline: 4px solid var(--ink); outline-offset: -4px; box-shadow: inset 0 0 0 7px var(--ground); }
 .table a:focus-visible img { padding: 7px; }
 .table img { width: 100%; height: 100%; object-fit: cover; }
