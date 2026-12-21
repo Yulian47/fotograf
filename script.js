@@ -111,6 +111,9 @@ window.addEventListener('keydown', (e) => {
    Тригер:  поворот екрана. Горизонтально — ряди, вертикально — колонки. */
 
 const MORPH_MS = 900;
+const SPREAD_MS = 1100; // розліт одного фото зі стосу
+const SPREAD_STEP = 22; // затримка між сусідніми фото
+const DROP_STEP = 45; // пауза між відбитками, що падають на стос
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
@@ -136,6 +139,8 @@ for (let n = 0; n < copies; n++) {
       size: 0.8 + Math.abs(Math.sin((k + 1) * 12.99 + r * 4.1)) * 0.2, // трохи різна висота в ряду
       shift: (k * 0.62 + r * 0.3) % 1, // місце по вертикалі у вільному просторі ряду
       inRow: null, inColumn: null, // розмір і місце в кожному з двох станів
+      pile: null, // місце в стосі на початку
+      order: i, tilt: Math.sin(i * 7.3 + 1) * 9, dx: Math.sin(i * 3.7) * 0.07, dy: Math.cos(i * 5.1) * 0.06,
     });
   });
 }
@@ -146,6 +151,7 @@ let columns = portrait.matches; // поточний стан: ряди чи ко
 let morph = columns ? 1 : 0; // 0 — ряди, 1 — колонки, між ними — перехід
 let lastTime = 0;
 let frame = 0;
+let intro = 'pile'; // стос відбитків: 'pile' → час початку розльоту → null
 let lit = null; // фото, якого торкається палець
 let litTimer = 0;
 let drag = null;
@@ -158,15 +164,33 @@ const mix = (a, b, t) => a + (b - a) * t;
 // Фото, що зникло за краєм, з’являється з протилежного боку.
 const travel = (slot) => wrap(slot.start + position * slot.line.direction + slot.line.max, slot.line.length) - slot.line.max;
 
+// Наскільки фото вже відлетіло від стосу: 0 — лежить, 1 — на своєму місці. Верхні летять першими.
+function spread({ order }) {
+  if (intro === 'pile') return 0;
+  const p = (performance.now() - intro - (figures.length - 1 - order) * SPREAD_STEP) / SPREAD_MS;
+  return 1 - (1 - Math.min(Math.max(p, 0), 1)) ** 4;
+}
+
 function draw(resize = false) {
   const t = morph * morph * (3 - 2 * morph);
-  for (const { el, inRow: a, inColumn: b } of cards) {
-    const x = mix(travel(a), b.side, t);
-    const y = mix(a.side, travel(b), t);
+  for (const card of cards) {
+    const { el, pile, inRow: a, inColumn: b } = card;
+    let x = mix(travel(a), b.side, t);
+    let y = mix(a.side, travel(b), t);
+    let w = mix(a.w, b.w, t);
+    let h = mix(a.h, b.h, t);
+    if (intro) {
+      const out = spread(card);
+      x = mix(pile.x, x, out);
+      y = mix(pile.y, y, out);
+      w = mix(pile.w, w, out);
+      h = mix(pile.h, h, out);
+      el.style.rotate = `${card.tilt * (1 - out)}deg`;
+    }
     el.style.translate = `${x}px ${y}px`; // не transform: масштаб при наведенні задає CSS
     if (resize) {
-      el.style.width = `${mix(a.w, b.w, t)}px`;
-      el.style.height = `${mix(a.h, b.h, t)}px`;
+      el.style.width = `${w}px`;
+      el.style.height = `${h}px`;
     }
   }
   iris.style.transform = `rotate(${position * 0.15}deg)`;
@@ -202,6 +226,13 @@ function layout() {
     const h = w / c.ratio;
     c.inColumn = place(cols[col], h, { w, h, side: edge + col * (w + gap) });
   });
+  const side = Math.min(vw, vh) * 0.6;
+  for (const c of cards) {
+    const h = (side / Math.sqrt(c.ratio)) * 0.85;
+    const w = h * c.ratio;
+    c.pile = { w, h, x: (vw - w) / 2 + c.dx * side, y: (vh - h) / 2 + c.dy * side };
+  }
+
   // При наведенні крайні ряди й колонки ростуть до середини, щоб край полотна не обрізав фото.
   cards.forEach((c, i) => {
     c.el.style.transformOrigin = columns ? `${((i % count) / (count - 1)) * 100}% 50%` : `50% ${c.row * 100}%`;
@@ -227,9 +258,14 @@ function step(now) {
     const part = reducedMotion.matches ? 1 : dt / MORPH_MS;
     morph = goal ? Math.min(1, morph + part) : Math.max(0, morph - part);
   }
-  draw(morphing);
-  table.classList.toggle('moving', Math.abs(target - position) > 6 || morph !== goal);
-  frame = position === target && morph === goal ? 0 : requestAnimationFrame(step);
+  draw(morphing || intro !== null);
+  if (intro !== null && intro !== 'pile' && spread({ order: 0 }) === 1) {
+    intro = null;
+    table.classList.remove('intro');
+    cards.forEach((c) => { c.el.style.rotate = ''; });
+  }
+  table.classList.toggle('moving', Math.abs(target - position) > 6 || morph !== goal || intro !== null);
+  frame = position === target && morph === goal && intro === null ? 0 : requestAnimationFrame(step);
 }
 
 function moveTo(value, instant = reducedMotion.matches) {
@@ -317,19 +353,56 @@ table.addEventListener('pointerup', endDrag);
 table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
-// Кольорова версія лежить поверх сірої та проявляється при наведенні
-// або, на телефоні, під пальцем. Вантажимо її після основних фото.
-window.addEventListener('load', () => {
-  for (const { el } of cards) {
-    const grey = el.querySelector('img');
-    if (!grey.dataset.color) continue;
-    const color = new Image();
-    color.className = 'color';
-    color.alt = '';
-    color.src = grey.dataset.color;
-    color.decode().then(() => grey.after(color), () => {});
+/* ---------- Початок: стос відбитків ----------
+   Фото в кольорі падають на купку, щойно завантажаться, а тоді розлітаються
+   на свої місця й сіріють. Перший скрол, дотик чи клавіша запускає розліт одразу. */
+
+// Кольорова версія лежить поверх сірої. Після початку проявляється при наведенні
+// або, на телефоні, під пальцем.
+function addColor(el) {
+  const grey = el.querySelector('img');
+  if (!grey.dataset.color) return grey.decode();
+  const color = new Image();
+  color.className = 'color';
+  color.alt = '';
+  color.src = grey.dataset.color;
+  return Promise.all([grey.decode(), color.decode()]).then(() => grey.after(color));
+}
+
+const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+function scatter() {
+  if (intro !== 'pile') return;
+  cards.forEach((c) => c.el.classList.add('down'));
+  table.classList.add('scatter');
+  intro = performance.now();
+  moveTo(target + 220); // разом із розльотом ряди трохи рушають: видно, що їх можна гортати
+}
+
+async function playIntro() {
+  const loaded = figures.map((_, i) => Promise.all(
+    cards.filter((c) => c.order === i).map((c) => addColor(c.el)),
+  ).catch(() => {}));
+
+  if (reducedMotion.matches) {
+    intro = null;
+    table.classList.add('ready');
+    draw(true);
+    return;
   }
-});
+  table.classList.add('ready', 'intro');
+  for (const type of ['wheel', 'touchmove', 'keydown']) {
+    window.addEventListener(type, scatter, { once: true, passive: true });
+  }
+  const tooLong = pause(2500); // на повільному зв’язку не чекаємо всіх
+  for (let i = 0; i < figures.length && intro === 'pile'; i++) {
+    await Promise.race([loaded[i], tooLong]);
+    cards.filter((c) => c.order === i).forEach((c) => c.el.classList.add('down'));
+    await pause(DROP_STEP);
+  }
+  await pause(300);
+  scatter();
+}
 
 table.addEventListener('pointermove', (e) => {
   const figure = e.pointerType === 'mouse' && !drag && e.target.closest('figure');
@@ -372,4 +445,4 @@ portrait.addEventListener('change', () => {
 
 layout();
 new ResizeObserver(layout).observe(table);
-moveTo(220); // короткий рух на старті показує, як рухаються фото
+playIntro();

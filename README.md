@@ -38,6 +38,9 @@ python3 tools/photos.py шлях/до/фото/*.jpg
 назустріч, вертикально — у колонках (одні їдуть угору, інші вниз).
 Тривалість переходу задає `MORPH_MS` у `script.js`.
 
+При завантаженні фото падають стосом у центр і розлітаються на місця: `playIntro()`,
+тривалість — `SPREAD_MS`, `SPREAD_STEP`, `DROP_STEP`.
+
 ## Ліцензії
 
 - Демофото: пакети [budgie-backgrounds](https://github.com/buddiesofbudgie/budgie-backgrounds) та
