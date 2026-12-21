@@ -14,6 +14,7 @@ python3 -m http.server 8000
 У `index.html`:
 
 - `Name Surname` — ім’я фотографа (кілька місць);
+- `hello@example.com` — пошта в меню (в адресі `mailto:` і в тексті);
 - `og:image` — повна адреса після підключення домену, сам файл — `images/og-grey.jpg` (1200×630).
 
 ## Як додати свої фото

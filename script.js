@@ -57,6 +57,54 @@ viewerImg.addEventListener('touchend', (e) => {
   if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
 });
 
+/* ---------- Меню ---------- */
+
+const menu = document.querySelector('.menu');
+const menuButton = document.querySelector('.menu-button');
+const menuLabel = menuButton.querySelector('span');
+const menuPhoto = menu.querySelector('.menu-photo');
+const behindMenu = document.querySelectorAll('.top, .hero');
+let menuOpen = false;
+
+function toggleMenu(open) {
+  menuOpen = open;
+  menu.classList.toggle('open', open);
+  menu.inert = !open;
+  behindMenu.forEach((el) => { el.inert = open; });
+  menuButton.setAttribute('aria-expanded', open);
+  menuLabel.textContent = open ? 'Close' : 'Menu';
+  if (open) preview(0);
+}
+
+function preview(index) {
+  const { dataset, src } = figures[index].querySelector('img');
+  menuPhoto.src = dataset.color || src;
+}
+
+figures.forEach((figure, i) => {
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.href = figure.querySelector('a').href;
+  link.textContent = figure.querySelector('figcaption').textContent;
+  link.addEventListener('pointerenter', () => preview(i));
+  link.addEventListener('focus', () => preview(i));
+  link.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    openViewer(i);
+  });
+  item.append(link);
+  menu.querySelector('.menu-list').append(item);
+});
+
+menuButton.hidden = false;
+menuButton.addEventListener('click', () => toggleMenu(!menuOpen));
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !menuOpen || viewer.open) return;
+  toggleMenu(false);
+  menuButton.focus();
+});
+
 /* ---------- Рух фото під час скролу ----------
    Ряди:    верхній їде вліво, нижній управо.
    Колонки: перша їде вгору, друга вниз, і так далі.
@@ -193,16 +241,16 @@ function moveTo(value, instant = reducedMotion.matches) {
 }
 
 window.addEventListener('wheel', (e) => {
-  if (e.ctrlKey || viewer.open) return; // ctrl + коліщатко — масштаб сторінки
+  if (e.ctrlKey || viewer.open || menuOpen) return; // ctrl + коліщатко — масштаб сторінки
   e.preventDefault();
   const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
   moveTo(target + delta * (e.deltaMode === 1 ? 20 : 1));
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (viewer.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (viewer.open || menuOpen || e.metaKey || e.ctrlKey || e.altKey) return;
   const way = { ArrowDown: 1, ArrowRight: 1, PageDown: 3, ' ': 3, ArrowUp: -1, ArrowLeft: -1, PageUp: -3 }[e.key];
-  if (!way) return;
+  if (!way || (e.key === ' ' && e.target.closest('button'))) return;
   e.preventDefault();
   moveTo(target + way * 160);
 });
