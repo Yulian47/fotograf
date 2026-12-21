@@ -103,15 +103,12 @@ figcaption {
   to { opacity: var(--clear, 1); filter: contrast(1) brightness(1); }
 }
 
-/* Наведення: фото виростає й набуває кольору, решта тьмяніє, знімок рухається за курсором.
+/* Наведення: фото виростає й набуває кольору, знімок рухається за курсором.
    Поки фото їдуть (.moving), ефект вимкнено, щоб нічого не блимало. */
 @media (hover: hover) and (pointer: fine) {
   .table figure { transition: scale .55s cubic-bezier(.2, .8, .2, 1), box-shadow .45s, transform .55s cubic-bezier(.2, .8, .2, 1), opacity .45s, z-index 0s .3s; }
-  .table a { transition: opacity .45s; }
   .table img { transition: scale .7s cubic-bezier(.2, .8, .2, 1), translate .5s ease-out, opacity .6s; }
   .table:not(.moving, .dragging, .intro) figure:hover .color { opacity: 1; }
-  .table:not(.moving, .dragging):has(figure:hover) figure:not(:hover) { background: var(--ground); } /* непрозоре тло: фото не просвічують одне крізь одне */
-  .table:not(.moving, .dragging):has(figure:hover) figure:not(:hover) a { opacity: .3; }
   .table:not(.moving, .dragging) figure:hover { scale: 1.14; transform: translateX(var(--slide, 0)); opacity: 1; z-index: 60; transition-delay: 0s; }
   .table:not(.moving, .dragging) figure:hover img { scale: 1.12; translate: var(--look-x, 0) var(--look-y, 0); }
   .table:not(.moving, .dragging) figure:hover figcaption { opacity: 1; }

@@ -271,7 +271,7 @@ function tint() {
     let value = card.light[cell(y - r.top, r.height) * LIGHTMAP + cell(x - r.left, r.width)];
     if (over) return value * (1 - 0.72 * Math.max(1 - (r.bottom - y) / 125, 0)); // затемнення під підписом
     if (vertical && card.el !== lit) value = mix(GROUND, value, card.clear); // серпанок
-    return hovered ? mix(GROUND, value, 0.3) : value; // решта фото пригашені
+    return value;
   };
   marks.forEach((el, i) => {
     const { x, y, half } = markBoxes[i];
