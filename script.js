@@ -353,17 +353,17 @@ function layout() {
   // Де фото стоїть по ширині: 0 — біля лівого краю, 1 — біля правого. Розтягнуто, щоб крайніх було більше.
   const across = (i) => Math.min(Math.max(((0.02 + i * 0.7321) % 1) * 1.24 - 0.12, 0), 1);
   const speeds = cards.map((c) => mix(SLOWEST, FASTEST, c.depth));
-  const round = Math.max(vh * (phone ? 3.3 : 2.5), ...sizes.map(({ h }, i) => (vh + h + 40) / speeds[i]));
+  const round = Math.max(vh * (phone ? 3.3 : 2.5), ...sizes.map(({ h }, i) => (vh + h + 200) / speeds[i]));
   cards.forEach((c, i) => {
     const { w, h } = sizes[i];
     c.loose = i < figures.length
       ? {
         w, h, side: mix(-BLEED * w, vw - (1 - BLEED) * w, across(i)),
         start: (vh - h) / 2 + ((0.05 + i * 0.618) % 1) * round * speeds[i],
-        line: { direction: -speeds[i], length: round * speeds[i], max: h + 20 },
+        line: { direction: -speeds[i], length: round * speeds[i], max: h + 100 },
       }
       // Копії потрібні лише рядам, тут вони чекають над екраном.
-      : { w, h, side: (vw - w) / 2, start: -h - 60, line: { direction: 0, length: 1e6, max: 1e4 } };
+      : { w, h, side: (vw - w) / 2, start: -h - 200, line: { direction: 0, length: 1e6, max: 1e4 } };
   });
 
   const side = Math.min(vw, vh) * 0.6;
