@@ -113,6 +113,7 @@ window.addEventListener('keydown', (e) => {
 
 const SLOWEST = 0.6; // швидкість найдальшого фото відносно скролу
 const FASTEST = 1.5; // швидкість найближчого
+const BLEED = 0.45; // яка частина фото може ховатися за лівим чи правим краєм екрана
 const MORPH_MS = 900;
 const SPREAD_MS = 1100; // розліт одного фото зі стосу
 const SPREAD_STEP = 22; // затримка між сусідніми фото
@@ -243,13 +244,15 @@ function layout() {
   });
   // Довжина кола кожного фото пропорційна його швидкості, тому всі повертаються через однаковий
   // відрізок скролу. Так фото ніколи не збігаються в одну купу й не лишають екран порожнім.
+  // Де фото стоїть по ширині: 0 — біля лівого краю, 1 — біля правого. Розтягнуто, щоб крайніх було більше.
+  const across = (i) => Math.min(Math.max(((0.02 + i * 0.7321) % 1) * 1.24 - 0.12, 0), 1);
   const speeds = cards.map((c) => mix(SLOWEST, FASTEST, c.depth));
   const round = Math.max(vh * (phone ? 3.3 : 2.5), ...sizes.map(({ h }, i) => (vh + h + 40) / speeds[i]));
   cards.forEach((c, i) => {
     const { w, h } = sizes[i];
     c.loose = i < figures.length
       ? {
-        w, h, side: mix(-0.08 * w, vw - 0.92 * w, (0.15 + i * 0.7549) % 1),
+        w, h, side: mix(-BLEED * w, vw - (1 - BLEED) * w, across(i)),
         start: (vh - h) / 2 + ((0.05 + i * 0.618) % 1) * round * speeds[i],
         line: { direction: -speeds[i], length: round * speeds[i], max: h + 20 },
       }
@@ -262,6 +265,14 @@ function layout() {
     const h = (side / Math.sqrt(c.ratio)) * 0.85;
     const w = h * c.ratio;
     c.pile = { w, h, x: (vw - w) / 2 + c.dx * side, y: (vh - h) / 2 + c.dy * side };
+  }
+
+  // Наскільки зсунути обрізане краєм фото при наведенні, щоб його було видно повністю.
+  for (const c of cards) {
+    const { side: x, w } = c.loose;
+    const grow = 0.07 * w; // на стільки фото виростає в кожен бік
+    const move = Math.max(grow - x, 0) || Math.min(vw - grow - w - x, 0);
+    c.el.style.setProperty('--slide', vertical ? `${move / 1.14}px` : '0px');
   }
 
   // При наведенні крайні ряди ростуть до середини, щоб край полотна не обрізав фото.
