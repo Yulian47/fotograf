@@ -21,8 +21,7 @@ function show(index) {
   loader.onload = () => { if (figures[current] === figure) viewerImg.src = full; };
   loader.src = full;
 
-  const [title, place] = [...figure.querySelector('figcaption').childNodes].map((n) => n.textContent.trim());
-  viewerCaption.textContent = `${current + 1} of ${figures.length}. ${title}${place ? `, ${place}` : ''}`;
+  viewerCaption.textContent = `${current + 1} of ${figures.length}. ${figure.querySelector('figcaption').textContent}`;
 }
 
 function openViewer(index) {

@@ -28,7 +28,7 @@ python3 tools/photos.py шлях/до/фото/*.jpg
 
 Скрипт збереже у `images/` дві версії кожного знімка (900 і 2000 px, WebP, без EXIF і GPS)
 та надрукує готові блоки `<figure>`. Вставте їх у `.table` в `index.html` і заповніть
-назву, місце та `alt`.
+підпис (місце) та `alt`.
 
 ## Рух фото
 
@@ -41,4 +41,4 @@ python3 tools/photos.py шлях/до/фото/*.jpg
 - Демофото: пакети [budgie-backgrounds](https://github.com/buddiesofbudgie/budgie-backgrounds) та
   ubuntu-wallpapers-focal (Matt McNulty, Ryan Stone, Brad Huchteman), CC0 1.0.
   Знімки обрізано й переведено в чорно-біле.
-- Шрифт Host Grotesk (лише латиниця): SIL Open Font License, `fonts/OFL.txt`.
+- Шрифт Jost (лише латиниця): SIL Open Font License, `fonts/OFL.txt`.
