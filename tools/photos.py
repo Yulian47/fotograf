@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Готує фото для сайту: images/<назва>-900.webp і images/<назва>-2000.webp.
+"""Готує фото для сайту: чорно-білі <назва>-grey-900.webp і <назва>-grey-2000.webp
+та кольорову <назва>-color-900.webp, яка проявляється при наведенні.
 
     pip install pillow
     python3 tools/photos.py ~/Pictures/moi-foto/*.jpg
@@ -15,7 +16,7 @@ from PIL import Image, ImageOps
 OUT = Path(__file__).resolve().parent.parent / "images"
 
 FIGURE = """<figure style="--r:{ratio}">
-  <a href="images/{name}-2000.webp"><img src="images/{name}-900.webp" width="{w}" height="{h}" alt="DESCRIBE THE PHOTO"></a>
+  <a href="images/{name}-grey-2000.webp"><img src="images/{name}-grey-900.webp" data-color="images/{name}-color-900.webp" width="{w}" height="{h}" alt="DESCRIBE THE PHOTO"></a>
   <figcaption>PLACE</figcaption>
 </figure>"""
 
@@ -25,10 +26,15 @@ def prepare(path):
     # EXIF (зокрема GPS) у готові файли не потрапляє.
     image = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
     name = re.sub(r"[^\w-]+", "-", path.stem.lower()).strip("-")
-    for long_side, quality in ((2000, 82), (900, 78)):
-        copy = image.copy()
+    grey = ImageOps.autocontrast(image.convert("L"), cutoff=0.3).convert("RGB")
+    for source, kind, long_side, quality in (
+        (grey, "grey", 2000, 82),
+        (image, "color", 900, 80),
+        (grey, "grey", 900, 78),
+    ):
+        copy = source.copy()
         copy.thumbnail((long_side, long_side), Image.LANCZOS)
-        copy.save(OUT / f"{name}-{long_side}.webp", quality=quality, method=6)
+        copy.save(OUT / f"{name}-{kind}-{long_side}.webp", quality=quality, method=6)
     return FIGURE.format(name=name, w=copy.width, h=copy.height, ratio=round(copy.width / copy.height, 3))
 
 

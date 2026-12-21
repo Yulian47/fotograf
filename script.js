@@ -247,6 +247,22 @@ table.addEventListener('pointerup', endDrag);
 table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
+// Кольорова версія лежить поверх сірої та проявляється при наведенні.
+// Вантажимо її після основних фото і лише там, де є курсор.
+if (matchMedia('(hover: hover)').matches) {
+  window.addEventListener('load', () => {
+    for (const { el } of cards) {
+      const grey = el.querySelector('img');
+      if (!grey.dataset.color) continue;
+      const color = new Image();
+      color.className = 'color';
+      color.alt = '';
+      color.src = grey.dataset.color;
+      color.decode().then(() => grey.after(color), () => {});
+    }
+  });
+}
+
 table.addEventListener('pointermove', (e) => {
   const figure = e.pointerType === 'mouse' && !drag && e.target.closest('figure');
   if (!figure) return;

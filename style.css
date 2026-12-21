@@ -61,11 +61,13 @@ figcaption {
 .table figure:focus-within { z-index: 1; }
 .table a:focus-visible + figcaption { opacity: 1; }
 
-/* Наведення: фото виростає, решта тьмяніє, знімок у рамці рухається за курсором.
+/* Наведення: фото виростає й набуває кольору, решта тьмяніє, знімок рухається за курсором.
    Поки фото їдуть (.moving), ефект вимкнено, щоб нічого не блимало. */
 @media (hover: hover) {
   .table figure { transition: scale .55s cubic-bezier(.2, .8, .2, 1), opacity .45s, z-index 0s .3s; }
-  .table img { transition: scale .7s cubic-bezier(.2, .8, .2, 1), translate .5s ease-out; }
+  .table img { transition: scale .7s cubic-bezier(.2, .8, .2, 1), translate .5s ease-out, opacity .6s; }
+  .table .color { position: absolute; inset: 0; opacity: 0; }
+  .table:not(.moving, .dragging) figure:hover .color, .table a:focus-visible .color { opacity: 1; }
   .table:not(.moving, .dragging):has(figure:hover) figure:not(:hover) { opacity: .3; }
   .table:not(.moving, .dragging) figure:hover { scale: 1.14; opacity: 1; z-index: 2; transition-delay: 0s; }
   .table:not(.moving, .dragging) figure:hover img { scale: 1.12; translate: var(--look-x, 0) var(--look-y, 0); }
