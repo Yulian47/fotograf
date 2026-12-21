@@ -236,7 +236,7 @@ function layout() {
   // Хаотична розкладка: послідовності з золотим перетином дають безлад без великих дірок і куп.
   const phone = vw < 700;
   const unit = Math.sqrt(vw * vh);
-  const [small, large] = phone ? [0.24, 0.56] : [0.2, 0.5];
+  const [small, large] = phone ? [0.22, 0.46] : [0.15, 0.36];
   const sizes = cards.map((c) => {
     const w = Math.min(mix(small, large, c.depth) * unit * Math.sqrt(c.ratio), vw * 0.84);
     return { w, h: w / c.ratio };
@@ -244,7 +244,7 @@ function layout() {
   // Довжина кола кожного фото пропорційна його швидкості, тому всі повертаються через однаковий
   // відрізок скролу. Так фото ніколи не збігаються в одну купу й не лишають екран порожнім.
   const speeds = cards.map((c) => mix(SLOWEST, FASTEST, c.depth));
-  const round = Math.max(vh * (phone ? 2.7 : 1.9), ...sizes.map(({ h }, i) => (vh + h + 40) / speeds[i]));
+  const round = Math.max(vh * (phone ? 3.3 : 2.5), ...sizes.map(({ h }, i) => (vh + h + 40) / speeds[i]));
   cards.forEach((c, i) => {
     const { w, h } = sizes[i];
     c.loose = i < figures.length
@@ -396,20 +396,20 @@ table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
 /* ---------- Початок ----------
-   Комп’ютер: стос. Кольорові фото падають на купку, розлітаються на місця й сіріють.
-   Телефон: проявлення. Фото проступають одне за одним, на мить стають кольоровими й сіріють.
+   Комп’ютер: стос. Чорно-білі фото падають на купку й розлітаються на місця.
+   Телефон: проявлення. Чорно-білі фото проступають одне за одним.
    Перший скрол, свайп чи клавіша одразу завершує початок. */
 
-// Кольорова версія лежить поверх сірої. Після початку проявляється при наведенні
+// Кольорова версія лежить поверх сірої. Проявляється при наведенні
 // або, на телефоні, під пальцем.
 function addColor(el) {
   const grey = el.querySelector('img');
-  if (!grey.dataset.color) return grey.decode();
+  if (!grey.dataset.color) return;
   const color = new Image();
   color.className = 'color';
   color.alt = '';
   color.src = grey.dataset.color;
-  return Promise.all([grey.decode(), color.decode()]).then(() => grey.after(color));
+  color.decode().then(() => grey.after(color), () => {});
 }
 
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -423,7 +423,7 @@ function scatter() {
 }
 
 function endDevelop() {
-  table.classList.remove('developing', 'bloom');
+  table.classList.remove('developing');
 }
 
 async function develop(loaded, tooLong) {
@@ -447,11 +447,6 @@ async function develop(loaded, tooLong) {
     if (developing()) await pause(DEVELOP_STEP);
   }
   if (developing()) await pause(850);
-  if (developing()) table.classList.add('bloom');
-  if (developing()) await pause(850);
-  table.classList.remove('bloom');
-  if (!developing()) return;
-  await pause(400);
   if (!developing()) return;
   endDevelop();
   moveTo(target + 160); // легкий рух: видно, що фото можна гортати
@@ -459,8 +454,10 @@ async function develop(loaded, tooLong) {
 
 async function playIntro() {
   const loaded = figures.map((_, i) => Promise.all(
-    cards.filter((c) => c.order === i).map((c) => addColor(c.el)),
+    cards.filter((c) => c.order === i).map((c) => c.el.querySelector('img').decode()),
   ).catch(() => {}));
+  // Кольорові версії вантажимо після чорно-білих, щоб не затримували початок.
+  Promise.all(loaded).then(() => cards.forEach((c) => addColor(c.el)));
 
   if (reducedMotion.matches) {
     endPile();
