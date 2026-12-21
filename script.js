@@ -114,6 +114,7 @@ window.addEventListener('keydown', (e) => {
 
 const SLOWEST = 0.6; // швидкість найдальшого фото відносно скролу
 const FASTEST = 1.5; // швидкість найближчого
+const HAZE = 0.5; // виразність найдальшого фото: 1 — без серпанку
 const BLEED = 0.45; // яка частина фото може ховатися за лівим чи правим краєм екрана
 const MORPH_MS = 900;
 const SPREAD_MS = 1100; // розліт одного фото зі стосу
@@ -154,7 +155,14 @@ for (let n = 0; n < copies; n++) {
   });
 }
 
-for (const c of cards) c.el.style.setProperty('--z', Math.round(c.depth * 50));
+const mix = (a, b, t) => a + (b - a) * t;
+
+for (const c of cards) {
+  c.clear = mix(HAZE, 1, Math.min(c.depth / 0.75, 1)); // далекі фото світліші, ніби в серпанку
+  c.el.style.setProperty('--z', Math.round(c.depth * 50));
+  c.el.style.setProperty('--depth', c.depth.toFixed(3));
+  c.el.style.setProperty('--clear', c.clear.toFixed(3));
+}
 
 let position = 0; // скільки прогорнуто
 let target = 0; // куди їдемо
@@ -171,7 +179,6 @@ let dragged = false; // щоб перетягування не відкрива�
 let pressed = null; // де натиснули кнопку миші
 
 const wrap = (value, size) => ((value % size) + size) % size;
-const mix = (a, b, t) => a + (b - a) * t;
 
 // Фото, що зникло за краєм, з’являється з протилежного боку.
 const travel = (slot) => wrap(slot.start + position * slot.line.direction + slot.line.max, slot.line.length) - slot.line.max;
@@ -259,8 +266,9 @@ function tint() {
     const over = card.el === hovered;
     const zoom = over ? 1.12 : 1; // наведений знімок ще й збільшено всередині рамки
     const cell = (from, size) => Math.floor(((from / size - 0.5) / zoom + 0.5) * LIGHTMAP);
-    const value = card.light[cell(y - r.top, r.height) * LIGHTMAP + cell(x - r.left, r.width)];
+    let value = card.light[cell(y - r.top, r.height) * LIGHTMAP + cell(x - r.left, r.width)];
     if (over) return value * (1 - 0.72 * Math.max(1 - (r.bottom - y) / 125, 0)); // затемнення під підписом
+    if (vertical && card.el !== lit) value = mix(GROUND, value, card.clear); // серпанок
     return hovered ? mix(GROUND, value, 0.3) : value; // решта фото пригашені
   };
   marks.forEach((el, i) => {
@@ -377,6 +385,7 @@ function layout() {
   cards.forEach((c, i) => {
     c.el.style.transformOrigin = vertical ? '' : `50% ${((i % rowCount) / (rowCount - 1)) * 100}%`;
   });
+  table.classList.toggle('loose', vertical);
   markMenu();
   draw(true);
 }
