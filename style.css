@@ -74,6 +74,17 @@ figcaption {
 .table.intro.scatter .color { opacity: 0; transition: opacity 1s .25s; }
 .table.intro.scatter figure { box-shadow: 0 2px 14px rgb(0 0 0 / 0); transition: scale .3s, box-shadow .8s; }
 
+/* Початок на телефоні: фото проявляються, як у ванночці з проявником */
+.table.developing figure { background: none; }
+.table.developing figure:not(.shown) { opacity: 0; }
+.table.developing .shown img:not(.color) { animation: develop 1.4s ease-out both; }
+.table.bloom .color { opacity: 1; transition-duration: .45s; }
+@keyframes develop {
+  from { opacity: 0; filter: contrast(.2) brightness(1.7); }
+  45% { opacity: .75; filter: contrast(.4) brightness(1.45); }
+  to { opacity: 1; filter: contrast(1) brightness(1); }
+}
+
 /* Наведення: фото виростає й набуває кольору, решта тьмяніє, знімок рухається за курсором.
    Поки фото їдуть (.moving), ефект вимкнено, щоб нічого не блимало. */
 @media (hover: hover) {
@@ -147,6 +158,9 @@ figcaption {
   .menu-photo { display: none; }
   .menu-list { columns: 2; }
 }
+
+@media (hover: hover) { .hint-touch { display: none; } }
+@media (hover: none) { .hint-mouse { display: none; } }
 
 /* Перегляд */
 .viewer { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--dark); color: var(--ground); }

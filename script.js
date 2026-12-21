@@ -108,16 +108,19 @@ window.addEventListener('keydown', (e) => {
 /* ---------- Рух фото під час скролу ----------
    Ряди:    верхній їде вліво, нижній управо.
    Колонки: перша їде вгору, друга вниз, і так далі.
-   Тригер:  поворот екрана. Горизонтально — ряди, вертикально — колонки. */
+   Тригер:  поворот екрана (горизонтально — ряди, вертикально — колонки),
+            а на телефоні ще й напрям свайпу: вбік — ряди, вгору чи вниз — колонки. */
 
 const MORPH_MS = 900;
 const SPREAD_MS = 1100; // розліт одного фото зі стосу
 const SPREAD_STEP = 22; // затримка між сусідніми фото
+const DEVELOP_STEP = 110; // пауза між фото, що проявляються на телефоні
 const DROP_STEP = 45; // пауза між відбитками, що падають на стос
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
 const portrait = matchMedia('(orientation: portrait)');
+const touch = matchMedia('(hover: none)');
 
 // Копії потрібні, щоб ряди й колонки були довшими за екран і повторювалися без кінця.
 const copies = Math.max(2, Math.ceil(28 / figures.length));
@@ -134,7 +137,7 @@ for (let n = 0; n < copies; n++) {
     const k = Math.floor(i / 2);
     const r = i % 2;
     cards.push({
-      el, figure, row: r,
+      el, figure,
       ratio: Number(figure.style.getPropertyValue('--r')) || 1.5,
       size: 0.8 + Math.abs(Math.sin((k + 1) * 12.99 + r * 4.1)) * 0.2, // трохи різна висота в ряду
       shift: (k * 0.62 + r * 0.3) % 1, // місце по вертикалі у вільному просторі ряду
@@ -169,6 +172,11 @@ function spread({ order }) {
   if (intro === 'pile') return 0;
   const p = (performance.now() - intro - (figures.length - 1 - order) * SPREAD_STEP) / SPREAD_MS;
   return 1 - (1 - Math.min(Math.max(p, 0), 1)) ** 4;
+}
+
+function endPile() {
+  intro = null;
+  cards.forEach((c) => { c.el.style.rotate = ''; });
 }
 
 function draw(resize = false) {
@@ -209,13 +217,15 @@ function layout() {
     return placed;
   };
 
-  const rows = [0, 1].map(line);
-  const rowH = (vh - gap) / 2;
-  for (const c of cards) {
+  const rowCount = vh > vw * 1.2 ? 3 : 2; // на вузькому високому екрані два ряди лишали б порожнечу
+  const rows = Array.from({ length: rowCount }, line);
+  const rowH = (vh - gap * (rowCount - 1)) / rowCount;
+  cards.forEach((c, i) => {
+    const row = i % rowCount;
     const h = Math.min(rowH * c.size, (vw * 0.78) / c.ratio);
     const w = h * c.ratio;
-    c.inRow = place(rows[c.row], w, { w, h, side: c.row * (rowH + gap) + (rowH - h) * c.shift });
-  }
+    c.inRow = place(rows[row], w, { w, h, side: row * (rowH + gap) + (rowH - h) * c.shift });
+  });
 
   const count = vw >= 640 && vw > vh ? 4 : 2;
   const edge = parseFloat(getComputedStyle(document.querySelector('.top')).paddingLeft);
@@ -235,7 +245,7 @@ function layout() {
 
   // При наведенні крайні ряди й колонки ростуть до середини, щоб край полотна не обрізав фото.
   cards.forEach((c, i) => {
-    c.el.style.transformOrigin = columns ? `${((i % count) / (count - 1)) * 100}% 50%` : `50% ${c.row * 100}%`;
+    c.el.style.transformOrigin = columns ? `${((i % count) / (count - 1)) * 100}% 50%` : `50% ${((i % rowCount) / (rowCount - 1)) * 100}%`;
   });
   draw(true);
 }
@@ -260,9 +270,8 @@ function step(now) {
   }
   draw(morphing || intro !== null);
   if (intro !== null && intro !== 'pile' && spread({ order: 0 }) === 1) {
-    intro = null;
+    endPile();
     table.classList.remove('intro');
-    cards.forEach((c) => { c.el.style.rotate = ''; });
   }
   table.classList.toggle('moving', Math.abs(target - position) > 6 || morph !== goal || intro !== null);
   frame = position === target && morph === goal && intro === null ? 0 : requestAnimationFrame(step);
@@ -304,20 +313,23 @@ table.addEventListener('contextmenu', (e) => {
   if (lit) e.preventDefault(); // довге утримання показує колір, а не меню браузера
 });
 
-/* Палець: рух уздовж ряду чи колонки тягне їх за собою, рух упоперек — це скрол. */
+function setColumns(value) {
+  if (columns === value) return;
+  columns = value;
+  layout();
+  run();
+}
+
+/* Палець: напрям свайпу вибирає ряди чи колонки, а фото під пальцем їде за ним. */
 table.addEventListener('pointerdown', (e) => {
   dragged = false;
   pressed = [e.clientX, e.clientY];
   if (e.pointerType === 'mouse' || !e.isPrimary) return; // мишею лише скрол
   light(e.target.closest('figure'));
   target = position;
-  const box = table.getBoundingClientRect();
-  const lines = new Set(cards.map((c) => (columns ? c.inColumn : c.inRow).line)).size;
-  const across = columns ? (e.clientX - box.left) / box.width : (e.clientY - box.top) / box.height;
   drag = {
-    id: e.pointerId, startX: e.clientX, startY: e.clientY, from: position, columns,
-    direction: Math.floor(across * lines) % 2 ? 1 : -1,
-    along: null, last: position, t: e.timeStamp, speed: 0,
+    id: e.pointerId, startX: e.clientX, startY: e.clientY, from: position,
+    figure: e.target.closest('figure'), direction: -1, last: position, t: e.timeStamp, speed: 0,
   };
 });
 
@@ -325,15 +337,16 @@ table.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.startX;
   const dy = e.clientY - drag.startY;
-  const [main, cross] = drag.columns ? [dy, dx] : [dx, dy];
   if (!dragged) {
-    if (Math.hypot(dx, dy) < 6) return;
+    if (Math.hypot(dx, dy) < 9) return;
     dragged = true;
-    drag.along = Math.abs(main) > Math.abs(cross);
+    setColumns(Math.abs(dy) > Math.abs(dx));
+    const card = cards.find((c) => c.el === drag.figure);
+    if (card) drag.direction = (columns ? card.inColumn : card.inRow).line.direction;
     table.setPointerCapture(e.pointerId);
     table.classList.add('dragging');
   }
-  moveTo(drag.from + (drag.along ? main * drag.direction : -cross * 1.5), true);
+  moveTo(drag.from + (columns ? dy : dx) * drag.direction, true);
   const ms = Math.max(e.timeStamp - drag.t, 4);
   drag.speed = drag.speed * 0.6 + ((position - drag.last) / ms) * 0.4;
   drag.last = position;
@@ -353,9 +366,10 @@ table.addEventListener('pointerup', endDrag);
 table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
-/* ---------- Початок: стос відбитків ----------
-   Фото в кольорі падають на купку, щойно завантажаться, а тоді розлітаються
-   на свої місця й сіріють. Перший скрол, дотик чи клавіша запускає розліт одразу. */
+/* ---------- Початок ----------
+   Комп’ютер: стос. Кольорові фото падають на купку, розлітаються на місця й сіріють.
+   Телефон: проявлення. Фото проступають одне за одним, на мить стають кольоровими й сіріють.
+   Перший скрол, свайп чи клавіша одразу завершує початок. */
 
 // Кольорова версія лежить поверх сірої. Після початку проявляється при наведенні
 // або, на телефоні, під пальцем.
@@ -379,22 +393,62 @@ function scatter() {
   moveTo(target + 220); // разом із розльотом ряди трохи рушають: видно, що їх можна гортати
 }
 
+function endDevelop() {
+  table.classList.remove('developing', 'bloom');
+}
+
+async function develop(loaded, tooLong) {
+  endPile();
+  table.classList.add('developing', 'ready');
+  draw(true);
+  const developing = () => table.classList.contains('developing');
+
+  const box = table.getBoundingClientRect();
+  const seen = [];
+  for (const c of cards) {
+    const r = c.el.getBoundingClientRect();
+    const onScreen = r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+    if (onScreen) seen.push({ c, along: r.top + r.left * 0.6 });
+    else c.el.classList.add('shown');
+  }
+  seen.sort((a, b) => a.along - b.along);
+  for (const { c } of seen) {
+    await Promise.race([loaded[c.order], tooLong]);
+    c.el.classList.add('shown');
+    if (developing()) await pause(DEVELOP_STEP);
+  }
+  if (developing()) await pause(850);
+  if (developing()) table.classList.add('bloom');
+  if (developing()) await pause(850);
+  table.classList.remove('bloom');
+  if (!developing()) return;
+  await pause(400);
+  if (!developing()) return;
+  endDevelop();
+  moveTo(target + 160); // легкий рух: видно, що фото можна гортати
+}
+
 async function playIntro() {
   const loaded = figures.map((_, i) => Promise.all(
     cards.filter((c) => c.order === i).map((c) => addColor(c.el)),
   ).catch(() => {}));
 
   if (reducedMotion.matches) {
-    intro = null;
+    endPile();
     table.classList.add('ready');
     draw(true);
     return;
   }
-  table.classList.add('ready', 'intro');
-  for (const type of ['wheel', 'touchmove', 'keydown']) {
-    window.addEventListener(type, scatter, { once: true, passive: true });
-  }
   const tooLong = pause(2500); // на повільному зв’язку не чекаємо всіх
+  const develops = touch.matches;
+  for (const type of ['wheel', 'touchmove', 'keydown']) {
+    window.addEventListener(type, develops ? endDevelop : scatter, { once: true, passive: true });
+  }
+  if (develops) {
+    develop(loaded, tooLong);
+    return;
+  }
+  table.classList.add('ready', 'intro');
   for (let i = 0; i < figures.length && intro === 'pile'; i++) {
     await Promise.race([loaded[i], tooLong]);
     cards.filter((c) => c.order === i).forEach((c) => c.el.classList.add('down'));
@@ -435,12 +489,10 @@ table.addEventListener('focusin', (e) => {
 });
 
 portrait.addEventListener('change', () => {
-  columns = portrait.matches;
-  layout();
   drag = null;
   light(null);
   table.classList.remove('dragging');
-  run();
+  setColumns(portrait.matches);
 });
 
 layout();
