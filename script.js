@@ -115,7 +115,6 @@ const MORPH_MS = 900;
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
 const portrait = matchMedia('(orientation: portrait)');
-const touch = matchMedia('(hover: none)');
 
 // Копії потрібні, щоб ряди й колонки були довшими за екран і повторювалися без кінця.
 const copies = Math.max(2, Math.ceil(28 / figures.length));
@@ -147,7 +146,8 @@ let columns = portrait.matches; // поточний стан: ряди чи ко
 let morph = columns ? 1 : 0; // 0 — ряди, 1 — колонки, між ними — перехід
 let lastTime = 0;
 let frame = 0;
-let lit = new Set(); // кольорові фото на телефоні, по одному в ряду чи колонці
+let lit = null; // фото, якого торкається палець
+let litTimer = 0;
 let drag = null;
 let dragged = false; // щоб перетягування не відкривало фото
 let pressed = null; // де натиснули кнопку миші
@@ -160,27 +160,15 @@ const travel = (slot) => wrap(slot.start + position * slot.line.direction + slot
 
 function draw(resize = false) {
   const t = morph * morph * (3 - 2 * morph);
-  const nearest = new Map(); // лінія → фото, найближче до середини екрана
   for (const { el, inRow: a, inColumn: b } of cards) {
     const x = mix(travel(a), b.side, t);
     const y = mix(a.side, travel(b), t);
     el.style.translate = `${x}px ${y}px`; // не transform: масштаб при наведенні задає CSS
-    if (touch.matches) {
-      const line = columns ? b.line : a.line;
-      const away = columns
-        ? Math.abs(y + b.h / 2 - table.clientHeight / 2)
-        : Math.abs(x + a.w / 2 - table.clientWidth / 2);
-      if (away < (nearest.get(line)?.away ?? Infinity)) nearest.set(line, { away, el });
-    }
     if (resize) {
       el.style.width = `${mix(a.w, b.w, t)}px`;
       el.style.height = `${mix(a.h, b.h, t)}px`;
     }
   }
-  const now = new Set([...nearest.values()].map((n) => n.el));
-  for (const el of lit) if (!now.has(el)) el.classList.remove('lit');
-  for (const el of now) if (!lit.has(el)) el.classList.add('lit');
-  lit = now;
   iris.style.transform = `rotate(${position * 0.15}deg)`;
 }
 
@@ -269,11 +257,23 @@ window.addEventListener('keydown', (e) => {
   moveTo(target + way * 160);
 });
 
+/* Дотик: фото під пальцем стає кольоровим і згасає трохи згодом після відпускання. */
+function light(figure) {
+  clearTimeout(litTimer);
+  if (lit !== figure) lit?.classList.remove('lit');
+  lit = figure;
+  lit?.classList.add('lit');
+}
+table.addEventListener('contextmenu', (e) => {
+  if (lit) e.preventDefault(); // довге утримання показує колір, а не меню браузера
+});
+
 /* Палець: рух уздовж ряду чи колонки тягне їх за собою, рух упоперек — це скрол. */
 table.addEventListener('pointerdown', (e) => {
   dragged = false;
   pressed = [e.clientX, e.clientY];
   if (e.pointerType === 'mouse' || !e.isPrimary) return; // мишею лише скрол
+  light(e.target.closest('figure'));
   target = position;
   const box = table.getBoundingClientRect();
   const lines = new Set(cards.map((c) => (columns ? c.inColumn : c.inRow).line)).size;
@@ -306,6 +306,7 @@ table.addEventListener('pointermove', (e) => {
 
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
+  litTimer = setTimeout(light, 900, null);
   const { speed, t } = drag;
   drag = null;
   table.classList.remove('dragging');
@@ -317,7 +318,7 @@ table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
 // Кольорова версія лежить поверх сірої та проявляється при наведенні
-// або, на телефоні, посередині екрана. Вантажимо її після основних фото.
+// або, на телефоні, під пальцем. Вантажимо її після основних фото.
 window.addEventListener('load', () => {
   for (const { el } of cards) {
     const grey = el.querySelector('img');
@@ -364,6 +365,7 @@ portrait.addEventListener('change', () => {
   columns = portrait.matches;
   layout();
   drag = null;
+  light(null);
   table.classList.remove('dragging');
   run();
 });
