@@ -31,15 +31,21 @@ a { color: inherit; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 
-/* Шапка */
+/* Шапка: прозора, фото проїжджають під нею. Колір літер вибирає tint() у script.js */
 .top {
+  position: fixed; inset: 0 0 auto; z-index: 4; pointer-events: none;
   display: flex; align-items: center; gap: 10px; height: var(--top); padding-inline: var(--edge);
   font-size: 1.25rem; font-weight: 500; letter-spacing: -.01em;
 }
 .iris { width: 30px; height: 30px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.top h1 { white-space: pre; }
+/* Ореол кольору тла: на чистому тлі непомітний, на строкатому фото відділяє літери */
+.top span { text-shadow: 0 0 5px var(--ground), 0 0 10px var(--ground); }
+.iris, .top span { transition: color .2s, text-shadow .2s; }
+.top .white { color: #fff; text-shadow: 0 0 5px rgb(0 0 0 / .7), 0 0 10px rgb(0 0 0 / .5); }
 
 /* Полотно */
-.hero { display: flex; flex-direction: column; min-height: calc(100svh - var(--top)); }
+.hero { display: flex; flex-direction: column; min-height: 100svh; }
 /* overflow: clip, щоб фокус на фото за краєм не прокручував полотно */
 .table {
   position: relative; isolation: isolate; flex: 1; min-height: 180px; overflow: hidden; overflow: clip;
@@ -99,7 +105,7 @@ figcaption {
 
 /* Без JavaScript фото просто йдуть одне за одним */
 @media (scripting: none) {
-  .table { overflow: visible; }
+  .table { overflow: visible; padding-top: var(--top); }
   .table figure { position: static; margin: 0 var(--edge) var(--edge); }
   .table img { height: auto; }
   figcaption { opacity: 1; }

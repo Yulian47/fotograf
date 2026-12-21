@@ -122,6 +122,7 @@ const DROP_STEP = 45; // пауза між відбитками, що падаю
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
+const topbar = document.querySelector('.top');
 const portrait = matchMedia('(orientation: portrait)');
 const touch = matchMedia('(hover: none), (pointer: coarse)'); // деякі телефони заявляють, що мають hover
 
@@ -181,6 +182,75 @@ function spread({ order }) {
   return 1 - (1 - Math.min(Math.max(p, 0), 1)) ** 4;
 }
 
+/* ---------- Прозорий топбар ----------
+   Кожна літера й значок окремо стають білими над темним місцем фото і темними над світлим. */
+
+const title = topbar.querySelector('h1');
+const name = title.textContent;
+title.innerHTML = '';
+title.setAttribute('aria-label', name);
+const marks = [iris, ...[...name].map((letter) => {
+  const span = document.createElement('span');
+  span.textContent = letter;
+  span.setAttribute('aria-hidden', 'true');
+  title.append(span);
+  return span;
+})];
+let markBoxes = []; // місця літер на екрані, оновлює layout()
+const LIGHTMAP = 32; // сторона зменшеної копії фото, з якої беремо яскравість
+const GROUND = 240; // яскравість тла сторінки
+
+function readLight(card) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = LIGHTMAP;
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  pen.drawImage(card.el.querySelector('img'), 0, 0, LIGHTMAP, LIGHTMAP);
+  const { data } = pen.getImageData(0, 0, LIGHTMAP, LIGHTMAP);
+  card.light = Array.from({ length: LIGHTMAP ** 2 }, (_, i) => data[i * 4]);
+}
+
+function measureMarks() {
+  // Значок крутиться, тож беремо його середину; для літер вистачає їхніх меж.
+  markBoxes = marks.map((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, half: el === iris ? 13 : r.width / 2 };
+  });
+}
+
+function tint() {
+  if (!markBoxes.length) return;
+  const still = intro === null && !table.classList.contains('developing');
+  const hovered = still && !table.classList.contains('moving') ? table.querySelector('figure:hover') : null;
+  const near = [];
+  if (still) {
+    for (const card of cards) {
+      if (!card.light) continue;
+      const r = card.el.getBoundingClientRect();
+      if (r.top < topbar.offsetHeight && r.bottom > 0) near.push({ card, r, z: card.el === hovered ? 99 : card.depth });
+    }
+    near.sort((a, b) => b.z - a.z);
+  }
+  const lightAt = (x, y) => {
+    const hit = near.find(({ r }) => x >= r.left && x < r.right && y >= r.top && y < r.bottom);
+    if (!hit) return GROUND;
+    const { r, card } = hit;
+    const col = Math.floor(((x - r.left) / r.width) * LIGHTMAP);
+    const line = Math.floor(((y - r.top) / r.height) * LIGHTMAP);
+    const value = card.light[line * LIGHTMAP + col];
+    return hovered && card.el !== hovered ? mix(GROUND, value, 0.3) : value; // решта фото пригашені
+  };
+  marks.forEach((el, i) => {
+    const { x, y, half } = markBoxes[i];
+    let sum = 0;
+    for (const dx of [-0.7, 0, 0.7]) for (const dy of [-6, 0, 6]) sum += lightAt(x + dx * half, y + dy);
+    const light = sum / 9;
+    // Різні пороги туди й назад, щоб літера не блимала на межі.
+    const white = el.classList.contains('white') ? light < 128 : light < 108;
+    el.classList.toggle('white', white);
+  });
+}
+for (const type of ['pointerover', 'pointerout', 'transitionend']) table.addEventListener(type, tint);
+
 function endPile() {
   intro = null;
   cards.forEach((c) => { c.el.style.rotate = ''; });
@@ -209,6 +279,7 @@ function draw(resize = false) {
     }
   }
   iris.style.transform = `rotate(${position * 0.15}deg)`;
+  tint();
 }
 
 function layout() {
@@ -224,14 +295,17 @@ function layout() {
     return placed;
   };
 
-  const rowCount = vh > vw * 1.2 ? 3 : 2; // на вузькому високому екрані два ряди лишали б порожнечу
+  // Ряди починаються під топбаром, а хаотичні фото проїжджають і під ним.
+  const top = topbar.offsetHeight;
+  const rowsH = vh - top;
+  const rowCount = rowsH > vw * 1.2 ? 3 : 2; // на вузькому високому екрані два ряди лишали б порожнечу
   const rows = Array.from({ length: rowCount }, line);
-  const rowH = (vh - gap * (rowCount - 1)) / rowCount;
+  const rowH = (rowsH - gap * (rowCount - 1)) / rowCount;
   cards.forEach((c, i) => {
     const row = i % rowCount;
     const h = Math.min(rowH * c.size, (vw * 0.78) / c.ratio);
     const w = h * c.ratio;
-    c.inRow = place(rows[row], w, { w, h, side: row * (rowH + gap) + (rowH - h) * c.shift });
+    c.inRow = place(rows[row], w, { w, h, side: top + row * (rowH + gap) + (rowH - h) * c.shift });
   });
 
   // Хаотична розкладка: послідовності з золотим перетином дають безлад без великих дірок і куп.
@@ -279,6 +353,7 @@ function layout() {
   cards.forEach((c, i) => {
     c.el.style.transformOrigin = vertical ? '' : `50% ${((i % rowCount) / (rowCount - 1)) * 100}%`;
   });
+  measureMarks();
   draw(true);
 }
 
@@ -435,6 +510,7 @@ function scatter() {
 
 function endDevelop() {
   table.classList.remove('developing');
+  tint();
 }
 
 async function develop(loaded, tooLong) {
@@ -468,6 +544,10 @@ async function playIntro() {
     cards.filter((c) => c.order === i).map((c) => c.el.querySelector('img').decode()),
   ).catch(() => {}));
   // Кольорові версії вантажимо після чорно-білих, щоб не затримували початок.
+  loaded.forEach((ready, i) => ready.then(() => {
+    cards.filter((c) => c.order === i).forEach(readLight);
+    tint();
+  }));
   Promise.all(loaded).then(() => cards.forEach((c) => addColor(c.el)));
 
   if (reducedMotion.matches) {
