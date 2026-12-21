@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Готує фото для сайту: чорно-білі <назва>-grey-900.webp і <назва>-grey-2000.webp
-та кольорову <назва>-color-900.webp, яка проявляється при наведенні.
+"""Готує фото для сайту: чорно-білу <назва>-grey-900.webp і кольорові
+<назва>-color-900.webp (проявляється на сторінці) та <назва>-color-2000.webp (на весь екран).
 
     pip install pillow
     python3 tools/photos.py ~/Pictures/moi-foto/*.jpg
@@ -16,7 +16,7 @@ from PIL import Image, ImageOps
 OUT = Path(__file__).resolve().parent.parent / "images"
 
 FIGURE = """<figure style="--r:{ratio}">
-  <a href="images/{name}-grey-2000.webp"><img src="images/{name}-grey-900.webp" data-color="images/{name}-color-900.webp" width="{w}" height="{h}" alt="DESCRIBE THE PHOTO"></a>
+  <a href="images/{name}-color-2000.webp"><img src="images/{name}-grey-900.webp" data-color="images/{name}-color-900.webp" width="{w}" height="{h}" alt="DESCRIBE THE PHOTO"></a>
   <figcaption>PLACE</figcaption>
 </figure>"""
 
@@ -28,7 +28,7 @@ def prepare(path):
     name = re.sub(r"[^\w-]+", "-", path.stem.lower()).strip("-")
     grey = ImageOps.autocontrast(image.convert("L"), cutoff=0.3).convert("RGB")
     for source, kind, long_side, quality in (
-        (grey, "grey", 2000, 82),
+        (image, "color", 2000, 80),
         (image, "color", 900, 80),
         (grey, "grey", 900, 78),
     ):

@@ -16,7 +16,7 @@ function show(index) {
   const full = figure.querySelector('a').href;
 
   // Мініатюра вже завантажена, тож показуємо її, доки вантажиться велике фото.
-  viewerImg.src = thumb.src;
+  viewerImg.src = thumb.dataset.color || thumb.src;
   viewerImg.alt = thumb.alt;
   const loader = new Image();
   loader.onload = () => { if (figures[current] === figure) viewerImg.src = full; };
@@ -115,6 +115,7 @@ const MORPH_MS = 900;
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
 const portrait = matchMedia('(orientation: portrait)');
+const touch = matchMedia('(hover: none)');
 
 // Копії потрібні, щоб ряди й колонки були довшими за екран і повторювалися без кінця.
 const copies = Math.max(2, Math.ceil(28 / figures.length));
@@ -146,6 +147,7 @@ let columns = portrait.matches; // поточний стан: ряди чи ко
 let morph = columns ? 1 : 0; // 0 — ряди, 1 — колонки, між ними — перехід
 let lastTime = 0;
 let frame = 0;
+let lit = new Set(); // кольорові фото на телефоні, по одному в ряду чи колонці
 let drag = null;
 let dragged = false; // щоб перетягування не відкривало фото
 let pressed = null; // де натиснули кнопку миші
@@ -158,15 +160,27 @@ const travel = (slot) => wrap(slot.start + position * slot.line.direction + slot
 
 function draw(resize = false) {
   const t = morph * morph * (3 - 2 * morph);
+  const nearest = new Map(); // лінія → фото, найближче до середини екрана
   for (const { el, inRow: a, inColumn: b } of cards) {
     const x = mix(travel(a), b.side, t);
     const y = mix(a.side, travel(b), t);
     el.style.translate = `${x}px ${y}px`; // не transform: масштаб при наведенні задає CSS
+    if (touch.matches) {
+      const line = columns ? b.line : a.line;
+      const away = columns
+        ? Math.abs(y + b.h / 2 - table.clientHeight / 2)
+        : Math.abs(x + a.w / 2 - table.clientWidth / 2);
+      if (away < (nearest.get(line)?.away ?? Infinity)) nearest.set(line, { away, el });
+    }
     if (resize) {
       el.style.width = `${mix(a.w, b.w, t)}px`;
       el.style.height = `${mix(a.h, b.h, t)}px`;
     }
   }
+  const now = new Set([...nearest.values()].map((n) => n.el));
+  for (const el of lit) if (!now.has(el)) el.classList.remove('lit');
+  for (const el of now) if (!lit.has(el)) el.classList.add('lit');
+  lit = now;
   iris.style.transform = `rotate(${position * 0.15}deg)`;
 }
 
@@ -302,21 +316,19 @@ table.addEventListener('pointerup', endDrag);
 table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
-// Кольорова версія лежить поверх сірої та проявляється при наведенні.
-// Вантажимо її після основних фото і лише там, де є курсор.
-if (matchMedia('(hover: hover)').matches) {
-  window.addEventListener('load', () => {
-    for (const { el } of cards) {
-      const grey = el.querySelector('img');
-      if (!grey.dataset.color) continue;
-      const color = new Image();
-      color.className = 'color';
-      color.alt = '';
-      color.src = grey.dataset.color;
-      color.decode().then(() => grey.after(color), () => {});
-    }
-  });
-}
+// Кольорова версія лежить поверх сірої та проявляється при наведенні
+// або, на телефоні, посередині екрана. Вантажимо її після основних фото.
+window.addEventListener('load', () => {
+  for (const { el } of cards) {
+    const grey = el.querySelector('img');
+    if (!grey.dataset.color) continue;
+    const color = new Image();
+    color.className = 'color';
+    color.alt = '';
+    color.src = grey.dataset.color;
+    color.decode().then(() => grey.after(color), () => {});
+  }
+});
 
 table.addEventListener('pointermove', (e) => {
   const figure = e.pointerType === 'mouse' && !drag && e.target.closest('figure');
