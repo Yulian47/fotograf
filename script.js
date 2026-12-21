@@ -106,11 +106,13 @@ window.addEventListener('keydown', (e) => {
 });
 
 /* ---------- Рух фото під час скролу ----------
-   Ряди:    верхній їде вліво, нижній управо.
-   Колонки: перша їде вгору, друга вниз, і так далі.
-   Тригер:  поворот екрана (горизонтально — ряди, вертикально — колонки),
-            а на телефоні ще й напрям свайпу: вбік — ряди, вгору чи вниз — колонки. */
+   Вгору-вниз: фото розкидані хаотично. Великі ближче й швидші, малі далі й повільніші,
+               тому під час скролу вони перекривають одне одного.
+   Вбік:       рівні ряди, сусідні їдуть назустріч.
+   Стан вибирає напрям скролу чи свайпу, а на телефоні ще й поворот екрана. */
 
+const SLOWEST = 0.6; // швидкість найдальшого фото відносно скролу
+const FASTEST = 1.5; // швидкість найближчого
 const MORPH_MS = 900;
 const SPREAD_MS = 1100; // розліт одного фото зі стосу
 const SPREAD_STEP = 22; // затримка між сусідніми фото
@@ -122,7 +124,7 @@ const iris = document.querySelector('.iris');
 const portrait = matchMedia('(orientation: portrait)');
 const touch = matchMedia('(hover: none), (pointer: coarse)'); // деякі телефони заявляють, що мають hover
 
-// Копії потрібні, щоб ряди й колонки були довшими за екран і повторювалися без кінця.
+// Копії потрібні, щоб ряди були довшими за екран і повторювалися без кінця.
 const copies = Math.max(2, Math.ceil(28 / figures.length));
 const cards = [];
 for (let n = 0; n < copies; n++) {
@@ -141,17 +143,21 @@ for (let n = 0; n < copies; n++) {
       ratio: Number(figure.style.getPropertyValue('--r')) || 1.5,
       size: 0.8 + Math.abs(Math.sin((k + 1) * 12.99 + r * 4.1)) * 0.2, // трохи різна висота в ряду
       shift: (k * 0.62 + r * 0.3) % 1, // місце по вертикалі у вільному просторі ряду
-      inRow: null, inColumn: null, // розмір і місце в кожному з двох станів
+      inRow: null, loose: null, // розмір і місце в кожному з двох станів
       pile: null, // місце в стосі на початку
+      depth: (0.5 + i * 0.6494) % 1, // 0 — далеко, 1 — близько
       order: i, tilt: Math.sin(i * 7.3 + 1) * 9, dx: Math.sin(i * 3.7) * 0.07, dy: Math.cos(i * 5.1) * 0.06,
     });
   });
 }
 
+for (const c of cards) c.el.style.setProperty('--z', Math.round(c.depth * 50));
+
 let position = 0; // скільки прогорнуто
 let target = 0; // куди їдемо
-let columns = portrait.matches; // поточний стан: ряди чи колонки
-let morph = columns ? 1 : 0; // 0 — ряди, 1 — колонки, між ними — перехід
+const uprightByDefault = () => portrait.matches || !touch.matches;
+let vertical = uprightByDefault(); // поточний стан: хаотично вгору-вниз чи рядами вбік
+let morph = vertical ? 1 : 0; // 0 — ряди, 1 — хаотично, між ними — перехід
 let lastTime = 0;
 let frame = 0;
 let intro = 'pile'; // стос відбитків: 'pile' → час початку розльоту → null
@@ -182,7 +188,7 @@ function endPile() {
 function draw(resize = false) {
   const t = morph * morph * (3 - 2 * morph);
   for (const card of cards) {
-    const { el, pile, inRow: a, inColumn: b } = card;
+    const { el, pile, inRow: a, loose: b } = card;
     let x = mix(travel(a), b.side, t);
     let y = mix(a.side, travel(b), t);
     let w = mix(a.w, b.w, t);
@@ -208,7 +214,7 @@ function layout() {
   const { clientWidth: vw, clientHeight: vh } = table;
   const gap = Math.max(12, Math.min(vw * 0.02, 32));
 
-  // Лінія — це один ряд або одна колонка; парні й непарні рухаються назустріч.
+  // Лінія — це один ряд; парні й непарні рухаються назустріч.
   const line = (_, i) => ({ direction: i % 2 ? 1 : -1, length: 0, max: 0 });
   const place = (to, size, slot) => {
     const placed = { ...slot, line: to, start: to.length };
@@ -227,15 +233,30 @@ function layout() {
     c.inRow = place(rows[row], w, { w, h, side: row * (rowH + gap) + (rowH - h) * c.shift });
   });
 
-  const count = vw >= 640 && vw > vh ? 4 : 2;
-  const edge = parseFloat(getComputedStyle(document.querySelector('.top')).paddingLeft);
-  const cols = Array.from({ length: count }, line);
-  const w = (vw - edge * 2 - gap * (count - 1)) / count;
-  cards.forEach((c, i) => {
-    const col = i % count;
-    const h = w / c.ratio;
-    c.inColumn = place(cols[col], h, { w, h, side: edge + col * (w + gap) });
+  // Хаотична розкладка: послідовності з золотим перетином дають безлад без великих дірок і куп.
+  const phone = vw < 700;
+  const unit = Math.sqrt(vw * vh);
+  const [small, large] = phone ? [0.24, 0.56] : [0.2, 0.5];
+  const sizes = cards.map((c) => {
+    const w = Math.min(mix(small, large, c.depth) * unit * Math.sqrt(c.ratio), vw * 0.84);
+    return { w, h: w / c.ratio };
   });
+  // Довжина кола кожного фото пропорційна його швидкості, тому всі повертаються через однаковий
+  // відрізок скролу. Так фото ніколи не збігаються в одну купу й не лишають екран порожнім.
+  const speeds = cards.map((c) => mix(SLOWEST, FASTEST, c.depth));
+  const round = Math.max(vh * (phone ? 2.7 : 1.9), ...sizes.map(({ h }, i) => (vh + h + 40) / speeds[i]));
+  cards.forEach((c, i) => {
+    const { w, h } = sizes[i];
+    c.loose = i < figures.length
+      ? {
+        w, h, side: mix(-0.08 * w, vw - 0.92 * w, (0.15 + i * 0.7549) % 1),
+        start: (vh - h) / 2 + ((0.05 + i * 0.618) % 1) * round * speeds[i],
+        line: { direction: -speeds[i], length: round * speeds[i], max: h + 20 },
+      }
+      // Копії потрібні лише рядам, тут вони чекають над екраном.
+      : { w, h, side: (vw - w) / 2, start: -h - 60, line: { direction: 0, length: 1e6, max: 1e4 } };
+  });
+
   const side = Math.min(vw, vh) * 0.6;
   for (const c of cards) {
     const h = (side / Math.sqrt(c.ratio)) * 0.85;
@@ -243,9 +264,9 @@ function layout() {
     c.pile = { w, h, x: (vw - w) / 2 + c.dx * side, y: (vh - h) / 2 + c.dy * side };
   }
 
-  // При наведенні крайні ряди й колонки ростуть до середини, щоб край полотна не обрізав фото.
+  // При наведенні крайні ряди ростуть до середини, щоб край полотна не обрізав фото.
   cards.forEach((c, i) => {
-    c.el.style.transformOrigin = columns ? `${((i % count) / (count - 1)) * 100}% 50%` : `50% ${((i % rowCount) / (rowCount - 1)) * 100}%`;
+    c.el.style.transformOrigin = vertical ? '' : `50% ${((i % rowCount) / (rowCount - 1)) * 100}%`;
   });
   draw(true);
 }
@@ -262,7 +283,7 @@ function step(now) {
   position += (target - position) * (1 - Math.exp(-dt / 130));
   if (Math.abs(target - position) < 0.3) position = target;
 
-  const goal = columns ? 1 : 0;
+  const goal = vertical ? 1 : 0;
   const morphing = morph !== goal;
   if (morphing) {
     const part = reducedMotion.matches ? 1 : dt / MORPH_MS;
@@ -287,11 +308,18 @@ function moveTo(value, instant = reducedMotion.matches) {
   }
 }
 
+let lean = 0; // куди схиляється скрол: більше нуля — вбік, менше — вгору-вниз
 window.addEventListener('wheel', (e) => {
   if (e.ctrlKey || viewer.open || menuOpen) return; // ctrl + коліщатко — масштаб сторінки
   e.preventDefault();
-  const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-  moveTo(target + delta * (e.deltaMode === 1 ? 20 : 1));
+  const unit = e.deltaMode === 1 ? 20 : 1;
+  const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5;
+  const delta = (sideways || !e.deltaY ? e.deltaX : e.deltaY) * unit;
+  // Стан міняється, коли рух в один бік стійкий, а не від випадкового тремтіння пальців.
+  lean = sideways ? Math.max(lean, 0) + Math.abs(delta) : Math.min(lean, 0) - Math.abs(delta);
+  if (lean > 60) setVertical(false);
+  if (lean < -60) setVertical(true);
+  moveTo(target + delta);
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
@@ -299,6 +327,7 @@ window.addEventListener('keydown', (e) => {
   const way = { ArrowDown: 1, ArrowRight: 1, PageDown: 3, ' ': 3, ArrowUp: -1, ArrowLeft: -1, PageUp: -3 }[e.key];
   if (!way || (e.key === ' ' && e.target.closest('button'))) return;
   e.preventDefault();
+  setVertical(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight');
   moveTo(target + way * 160);
 });
 
@@ -313,14 +342,14 @@ table.addEventListener('contextmenu', (e) => {
   if (lit) e.preventDefault(); // довге утримання показує колір, а не меню браузера
 });
 
-function setColumns(value) {
-  if (columns === value) return;
-  columns = value;
+function setVertical(value) {
+  if (vertical === value) return;
+  vertical = value;
   layout();
   run();
 }
 
-/* Палець: напрям свайпу вибирає ряди чи колонки, а фото під пальцем їде за ним. */
+/* Палець: напрям свайпу вибирає стан, а фото під пальцем їде за ним. */
 table.addEventListener('pointerdown', (e) => {
   dragged = false;
   pressed = [e.clientX, e.clientY];
@@ -340,13 +369,13 @@ table.addEventListener('pointermove', (e) => {
   if (!dragged) {
     if (Math.hypot(dx, dy) < 9) return;
     dragged = true;
-    setColumns(Math.abs(dy) > Math.abs(dx));
+    setVertical(Math.abs(dy) > Math.abs(dx));
     const card = cards.find((c) => c.el === drag.figure);
-    if (card) drag.direction = (columns ? card.inColumn : card.inRow).line.direction;
+    if (card) drag.direction = (vertical ? card.loose : card.inRow).line.direction;
     table.setPointerCapture(e.pointerId);
     table.classList.add('dragging');
   }
-  moveTo(drag.from + (columns ? dy : dx) * drag.direction, true);
+  moveTo(drag.from + (vertical ? dy : dx) / drag.direction, true);
   const ms = Math.max(e.timeStamp - drag.t, 4);
   drag.speed = drag.speed * 0.6 + ((position - drag.last) / ms) * 0.4;
   drag.last = position;
@@ -483,16 +512,16 @@ table.addEventListener('focusin', (e) => {
   // Після закриття перегляду фокус повертається на фото: ряди при цьому не рухаємо.
   if (viewing || !e.target.matches(':focus-visible')) return;
   const c = cards.find((card) => card.el === e.target.parentElement);
-  const slot = columns ? c.inColumn : c.inRow;
-  const middle = columns ? (table.clientHeight - slot.h) / 2 : (table.clientWidth - slot.w) / 2;
-  moveTo((middle - slot.start) * slot.line.direction, true);
+  const slot = vertical ? c.loose : c.inRow;
+  const middle = vertical ? (table.clientHeight - slot.h) / 2 : (table.clientWidth - slot.w) / 2;
+  moveTo((middle - slot.start) / slot.line.direction, true);
 });
 
 portrait.addEventListener('change', () => {
   drag = null;
   light(null);
   table.classList.remove('dragging');
-  setColumns(portrait.matches);
+  if (touch.matches) setVertical(uprightByDefault());
 });
 
 layout();
