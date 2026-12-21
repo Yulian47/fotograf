@@ -108,7 +108,7 @@ function draw(resize = false) {
   for (const { el, inRow: a, inColumn: b } of cards) {
     const x = mix(travel(a), b.side, t);
     const y = mix(a.side, travel(b), t);
-    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    el.style.translate = `${x}px ${y}px`; // не transform: масштаб при наведенні задає CSS
     if (resize) {
       el.style.width = `${mix(a.w, b.w, t)}px`;
       el.style.height = `${mix(a.h, b.h, t)}px`;
@@ -147,6 +147,10 @@ function layout() {
     const h = w / c.ratio;
     c.inColumn = place(cols[col], h, { w, h, side: edge + col * (w + gap) });
   });
+  // При наведенні крайні ряди й колонки ростуть до середини, щоб край полотна не обрізав фото.
+  cards.forEach((c, i) => {
+    c.el.style.transformOrigin = columns ? `${((i % count) / (count - 1)) * 100}% 50%` : `50% ${c.row * 100}%`;
+  });
   draw(true);
 }
 
@@ -169,6 +173,7 @@ function step(now) {
     morph = goal ? Math.min(1, morph + part) : Math.max(0, morph - part);
   }
   draw(morphing);
+  table.classList.toggle('moving', Math.abs(target - position) > 6 || morph !== goal);
   frame = position === target && morph === goal ? 0 : requestAnimationFrame(step);
 }
 
@@ -243,6 +248,14 @@ table.addEventListener('pointerup', endDrag);
 table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
+table.addEventListener('pointermove', (e) => {
+  const figure = e.pointerType === 'mouse' && !drag && e.target.closest('figure');
+  if (!figure) return;
+  const box = figure.getBoundingClientRect();
+  figure.style.setProperty('--look-x', `${(0.5 - (e.clientX - box.left) / box.width) * 9}%`);
+  figure.style.setProperty('--look-y', `${(0.5 - (e.clientY - box.top) / box.height) * 9}%`);
+});
+
 table.addEventListener('click', (e) => {
   const link = e.target.closest('a');
   if (!link) return;
@@ -264,6 +277,7 @@ table.addEventListener('focusin', (e) => {
 
 portrait.addEventListener('change', () => {
   columns = portrait.matches;
+  layout();
   drag = null;
   table.classList.remove('dragging');
   run();
