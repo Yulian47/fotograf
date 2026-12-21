@@ -8,7 +8,6 @@
 :root {
   --ground: #f1f1f1;
   --ink: #141414;
-  --muted: #5c5c5c;
   --line: #d2d2d2;
   --dark: #141414;
   --edge: clamp(16px, 2.2vw, 40px);
@@ -39,10 +38,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .iris { width: 30px; height: 30px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .top h1 { white-space: pre; }
-/* Ореол кольору тла: на чистому тлі непомітний, на строкатому фото відділяє літери */
-.top span { text-shadow: 0 0 5px var(--ground), 0 0 10px var(--ground); }
-.iris, .top span { transition: color .2s, text-shadow .2s; }
-.top .white { color: #fff; text-shadow: 0 0 5px rgb(0 0 0 / .7), 0 0 10px rgb(0 0 0 / .5); }
+
+/* Написи поверх фото. Ореол кольору тла: на чистому тлі непомітний, на строкатому фото відділяє літери */
+.mark { text-shadow: 0 0 5px var(--ground), 0 0 10px var(--ground); transition: color .2s, text-shadow .2s; }
+.mark.white { color: #fff; text-shadow: 0 0 5px rgb(0 0 0 / .7), 0 0 10px rgb(0 0 0 / .5); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Полотно */
 .hero { display: flex; flex-direction: column; min-height: 100svh; }
@@ -105,13 +105,18 @@ figcaption {
 
 /* Без JavaScript фото просто йдуть одне за одним */
 @media (scripting: none) {
+  .hint { position: static; }
   .table { overflow: visible; padding-top: var(--top); }
   .table figure { position: static; margin: 0 var(--edge) var(--edge); }
   .table img { height: auto; }
   figcaption { opacity: 1; }
 }
 
-.hint { padding: 16px calc(var(--edge) + 124px) 18px var(--edge); color: var(--muted); font-size: 1rem; line-height: 1.4; }
+.hint {
+  position: fixed; inset: auto 0 0; z-index: 3; pointer-events: none; transition: opacity .25s;
+  padding: 16px calc(var(--edge) + 124px) 18px var(--edge); font-size: 1rem; font-weight: 500; line-height: 1.4; }
+
+.hint.away { opacity: 0; }
 
 /* Меню: діафрагма в куті, екран відкривається колом із неї */
 .menu-button {
@@ -129,7 +134,8 @@ figcaption {
   .menu-button:hover rect { translate: 0 -4px; }
   .menu-button:hover .blades path { translate: -2.3px -4px; }
 }
-.menu-button[aria-expanded="true"] { color: var(--ground); }
+.menu-button .white .blades { stroke: var(--dark); }
+.menu-button[aria-expanded="true"], .menu-button[aria-expanded="true"] .mark { color: var(--ground); text-shadow: none; }
 .menu-button[aria-expanded="true"] .blades { rotate: 60deg; stroke: var(--dark); }
 .menu-button[aria-expanded="true"] rect { translate: 0 -9px; }
 .menu-button[aria-expanded="true"] .blades path { translate: -5.2px -9px; }
