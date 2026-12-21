@@ -120,7 +120,7 @@ const DROP_STEP = 45; // пауза між відбитками, що падаю
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
 const portrait = matchMedia('(orientation: portrait)');
-const touch = matchMedia('(hover: none)');
+const touch = matchMedia('(hover: none), (pointer: coarse)'); // деякі телефони заявляють, що мають hover
 
 // Копії потрібні, щоб ряди й колонки були довшими за екран і повторювалися без кінця.
 const copies = Math.max(2, Math.ceil(28 / figures.length));
