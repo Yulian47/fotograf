@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ім’я Прізвище — фотограф</title>
+  <meta name="description" content="Портфоліо фотографа: місто, краєвиди, природа. Перегляньте роботи та напишіть про свою зйомку.">
+  <meta name="theme-color" content="#f1f1f1">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Ім’я Прізвище — фотограф">
+  <meta property="og:description" content="Місто, краєвиди, природа.">
+  <!-- Після підключення домену вкажіть повну адресу: https://ваш-домен/images/og.jpg -->
+  <meta property="og:image" content="images/og.jpg">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/geologica-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#roboty">Перейти до робіт</a>
+
+  <header class="top">
+    <a class="brand" href="#start">
+      <svg class="iris" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 2 23 20M28.1 9 16 24.1M28.1 23 9 20.1M16 30 9 12M3.9 23 16 7.9M3.9 9 23 11.9"/></svg>
+      <span>Ім’я Прізвище</span>
+    </a>
+    <nav aria-label="Головне меню">
+      <a href="#roboty">Роботи</a>
+      <a href="#pro-mene">Про мене</a>
+      <a href="#kontakt">Контакт</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="start">
+      <!-- Фото для полотна script.js бере із сітки нижче -->
+      <div class="table" aria-hidden="true"></div>
+      <div class="intro">
+        <h1>Фотограф. Знімаю місто, краєвиди та природу.</h1>
+        <div class="intro-side">
+          <p class="hint">Тягніть полотно, щоб роздивитися. Натисніть на фото, щоб відкрити.</p>
+          <a class="button" href="#roboty">Дивитися всі роботи</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="work" id="roboty">
+      <div class="work-head">
+        <h2>Роботи</h2>
+        <div class="filters" role="group" aria-label="Показати серію" hidden>
+          <button type="button" data-filter="" aria-pressed="true">Усі</button>
+          <button type="button" data-filter="misto" aria-pressed="false">Місто</button>
+          <button type="button" data-filter="kraievydy" aria-pressed="false">Краєвиди</button>
+          <button type="button" data-filter="pryroda" aria-pressed="false">Природа</button>
+        </div>
+      </div>
+      <!-- Щоб додати фото, скопіюйте один блок <figure>. data-cat — серія, --r — ширина, поділена на висоту. -->
+      <div class="grid">
+        <figure data-cat="kraievydy" style="--r:1.500">
+          <a href="images/extreme-desert-hike-2000.webp"><img src="images/extreme-desert-hike-900.webp" width="900" height="600" loading="lazy" alt="Ланцюжок людей піднімається гребенем помаранчевої дюни"></a>
+          <figcaption>Гребінь дюни <span>Пустеля</span></figcaption>
+        </figure>
+        <figure data-cat="misto" style="--r:0.800">
+          <a href="images/roman-colosseum-2000.webp"><img src="images/roman-colosseum-900.webp" width="720" height="900" loading="lazy" alt="Підсвічені арки Колізею на тлі бірюзового неба"></a>
+          <figcaption>Арки <span>Колізей, Рим</span></figcaption>
+        </figure>
+        <figure data-cat="misto" style="--r:1.779">
+          <a href="images/singaporean-cityscape-2000.webp"><img src="images/singaporean-cityscape-900.webp" width="900" height="506" loading="lazy" alt="Нічні хмарочоси Сінгапуру відбиваються у воді"></a>
+          <figcaption>Вогні затоки <span>Сінгапур</span></figcaption>
+        </figure>
+        <figure data-cat="pryroda" style="--r:1.400">
+          <a href="images/oakland-zoo-otters-2000.webp"><img src="images/oakland-zoo-otters-900.webp" width="900" height="643" loading="lazy" alt="Мокра видра стоїть на березі"></a>
+          <figcaption>Після купання <span>Окленд</span></figcaption>
+        </figure>
+        <figure data-cat="pryroda" style="--r:0.800">
+          <a href="images/perched-osprey-2000.webp"><img src="images/perched-osprey-900.webp" width="720" height="900" loading="lazy" alt="Скопа сидить на сухій гілці серед сосен"></a>
+          <figcaption>Дозор <span>Скопа</span></figcaption>
+        </figure>
+        <figure data-cat="misto" style="--r:1.500">
+          <a href="images/casa-mila-2000.webp"><img src="images/casa-mila-900.webp" width="900" height="600" loading="lazy" alt="Вигляд угору з внутрішнього двору Каса-Міла"></a>
+          <figcaption>Внутрішній двір <span>Каса-Міла, Барселона</span></figcaption>
+        </figure>
+        <figure data-cat="kraievydy" style="--r:1.779">
+          <a href="images/lake-sherburne-2000.webp"><img src="images/lake-sherburne-900.webp" width="900" height="506" loading="lazy" alt="Засніжені гори над озером Шерберн"></a>
+          <figcaption>Перший сніг <span>Озеро Шерберн, Монтана</span></figcaption>
+        </figure>
+        <figure data-cat="misto" style="--r:1.000">
+          <a href="images/high-trestle-trail-2000.webp"><img src="images/high-trestle-trail-900.webp" width="900" height="900" loading="lazy" alt="Повернуті сталеві рамки мосту, підсвічені синім"></a>
+          <figcaption>Рамки мосту <span>Гай-Трестл, Айова</span></figcaption>
+        </figure>
+        <figure data-cat="pryroda" style="--r:0.800">
+          <a href="images/blue-periwinkle-2000.webp"><img src="images/blue-periwinkle-900.webp" width="720" height="900" loading="lazy" alt="Дрібні сині квіти крупним планом на темному тлі"></a>
+          <figcaption>Сині квіти <span>Макро</span></figcaption>
+        </figure>
+        <figure data-cat="kraievydy" style="--r:1.500">
+          <a href="images/tea-gardens-2000.webp"><img src="images/tea-gardens-900.webp" width="900" height="600" loading="lazy" alt="Зелені чайні тераси на схилі в тумані"></a>
+          <figcaption>Чайні тераси <span>Туманний ранок</span></figcaption>
+        </figure>
+        <figure data-cat="misto" style="--r:1.000">
+          <a href="images/abstract-spiral-2000.webp"><img src="images/abstract-spiral-900.webp" width="900" height="900" loading="lazy" alt="Чорно-білий вигнутий фасад із повторюваних елементів"></a>
+          <figcaption>Ритм фасаду <span>Архітектурна деталь</span></figcaption>
+        </figure>
+        <figure data-cat="misto" style="--r:1.250">
+          <a href="images/piazza-gae-aulenti-2000.webp"><img src="images/piazza-gae-aulenti-900.webp" width="900" height="720" loading="lazy" alt="Шпиль хмарочоса у прорізі темної конструкції"></a>
+          <figcaption>Вікно в небо <span>П’яцца Гае Ауленті, Мілан</span></figcaption>
+        </figure>
+        <figure data-cat="pryroda" style="--r:1.500">
+          <a href="images/canyon-wren-2000.webp"><img src="images/canyon-wren-900.webp" width="900" height="600" loading="lazy" alt="Маленький птах стоїть на світлій скелі"></a>
+          <figcaption>На краю <span>Птах каньйонів</span></figcaption>
+        </figure>
+        <figure data-cat="misto" style="--r:1.599">
+          <a href="images/beacon-street-sunset-2000.webp"><img src="images/beacon-street-sunset-900.webp" width="900" height="563" loading="lazy" alt="Захід сонця над дахами цегляних будинків"></a>
+          <figcaption>Остання година сонця <span>Бікон-стріт</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="about" id="pro-mene">
+      <h2>Про мене</h2>
+      <div class="about-text">
+        <p class="lead">Тут буде кілька речень про вас: звідки ви, що знімаєте і чому саме це.</p>
+        <p>Другий абзац допомагає клієнтові зрозуміти, як минає зйомка: скільки вона триває, коли будуть готові фото і в якому вигляді ви їх передаєте.</p>
+      </div>
+      <dl class="services">
+        <div><dt>Архітектура та інтер’єри</dt><dd>Будівлі, готелі, ресторани, квартири на продаж.</dd></div>
+        <div><dt>Подорожі та краєвиди</dt><dd>Серії для видань, туристичних компаній і брендів.</dd></div>
+        <div><dt>Друк</dt><dd>Відбитки робіт із портфоліо для дому та офісу.</dd></div>
+      </dl>
+    </section>
+
+    <section class="contact" id="kontakt">
+      <h2>Напишіть мені</h2>
+      <p>Вкажіть дату, місце і що треба зняти. Цього досить, щоб почати розмову.</p>
+      <a class="mail" href="mailto:hello@example.com?subject=%D0%97%D0%B0%D0%BF%D0%B8%D1%82%20%D0%BD%D0%B0%20%D0%B7%D0%B9%D0%BE%D0%BC%D0%BA%D1%83">hello@example.com</a>
+    </section>
+  </main>
+
+  <footer>
+    <p>© Ім’я Прізвище</p>
+    <!-- Приберіть, коли заміните демофото своїми -->
+    <p>Демофото: Budgie Desktop, CC0</p>
+    <a href="#start">Нагору</a>
+  </footer>
+
+  <dialog class="viewer" aria-label="Перегляд фото">
+    <img alt="">
+    <div class="viewer-bar">
+      <p class="viewer-caption" aria-live="polite"></p>
+      <div class="viewer-nav">
+        <button type="button" data-go="-1">Назад</button>
+        <button type="button" data-go="1">Далі</button>
+        <button type="button" data-close>Закрити</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
