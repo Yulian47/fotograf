@@ -93,16 +93,6 @@ figcaption {
 .table.intro img:not(.color) { opacity: .5; filter: none; }
 .table.intro.scatter img:not(.color) { opacity: var(--clear); transition: opacity 1s .2s; }
 
-/* Початок на телефоні: фото проявляються, як у ванночці з проявником */
-.table.developing figure { background: none; }
-.table.developing figure:not(.shown) { opacity: 0; }
-.table.developing .shown img:not(.color) { animation: develop 1.4s ease-out both; }
-@keyframes develop {
-  from { opacity: 0; filter: contrast(.2) brightness(1.7); }
-  45% { opacity: .75; filter: contrast(.4) brightness(1.45); }
-  to { opacity: var(--clear, 1); filter: contrast(1) brightness(1); }
-}
-
 /* Наведення: фото виростає й набуває кольору, знімок рухається за курсором.
    Поки фото їдуть (.moving), ефект вимкнено, щоб нічого не блимало. */
 @media (hover: hover) and (pointer: fine) {

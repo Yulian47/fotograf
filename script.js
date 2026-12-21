@@ -120,7 +120,6 @@ const MORPH_MS = 900;
 const SPREAD_MS = 1700; // політ одного фото з глибини
 const SPREAD_STEP = 45; // затримка між сусідніми фото
 const PILE_SIZE = 0.13; // розмір купки в глибині відносно меншої сторони екрана
-const DEVELOP_STEP = 110; // пауза між фото, що проявляються на телефоні
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
@@ -246,7 +245,7 @@ function measureMarks() {
 
 function tint() {
   if (!markBoxes.length) return;
-  const still = intro === null && !table.classList.contains('developing');
+  const still = intro === null;
   // Телефон після дотику теж повідомляє про :hover, хоча вигляд фото не змінюється.
   const hovered = still && !touch.matches && !table.classList.contains('moving') ? table.querySelector('figure:hover') : null;
   const footTop = table.clientHeight - topbar.offsetHeight; // кнопка меню така ж заввишки, як топбар
@@ -372,7 +371,7 @@ function layout() {
       : { w, h, side: (vw - w) / 2, start: -h - 200, line: { direction: 0, length: 1e6, max: 1e4 } };
   });
 
-  const side = Math.min(vw, vh) * PILE_SIZE;
+  const side = Math.min(vw, vh) * PILE_SIZE * (phone ? 1.7 : 1);
   for (const c of cards) {
     const h = side / Math.sqrt(c.ratio);
     const w = h * c.ratio;
@@ -521,8 +520,7 @@ table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
 /* ---------- Початок ----------
-   Комп’ютер: маленька купка фото вже лежить у глибині, а тоді вони вилітають до глядача, ближчі першими.
-   Телефон: проявлення. Чорно-білі фото проступають одне за одним.
+   Маленька купка фото вже лежить у глибині, а тоді вони вилітають до глядача, ближчі першими.
    Перший скрол, свайп чи клавіша одразу завершує початок. */
 
 // Кольорова версія лежить поверх сірої. Проявляється при наведенні
@@ -547,37 +545,6 @@ function scatter() {
   moveTo(target + 220); // разом із розльотом ряди трохи рушають: видно, що їх можна гортати
 }
 
-function endDevelop() {
-  table.classList.remove('developing');
-  tint();
-}
-
-async function develop(loaded, tooLong) {
-  endPile();
-  table.classList.add('developing', 'ready');
-  draw(true);
-  const developing = () => table.classList.contains('developing');
-
-  const box = table.getBoundingClientRect();
-  const seen = [];
-  for (const c of cards) {
-    const r = c.el.getBoundingClientRect();
-    const onScreen = r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
-    if (onScreen) seen.push({ c, along: r.top + r.left * 0.6 });
-    else c.el.classList.add('shown');
-  }
-  seen.sort((a, b) => a.along - b.along);
-  for (const { c } of seen) {
-    await Promise.race([loaded[c.order], tooLong]);
-    c.el.classList.add('shown');
-    if (developing()) await pause(DEVELOP_STEP);
-  }
-  if (developing()) await pause(850);
-  if (!developing()) return;
-  endDevelop();
-  moveTo(target + 160); // легкий рух: видно, що фото можна гортати
-}
-
 async function playIntro() {
   const loaded = figures.map((_, i) => Promise.all(
     cards.filter((c) => c.order === i).map((c) => c.el.querySelector('img').decode()),
@@ -596,13 +563,8 @@ async function playIntro() {
     return;
   }
   const tooLong = pause(2500); // на повільному зв’язку не чекаємо всіх
-  const develops = touch.matches;
   for (const type of ['wheel', 'touchmove', 'keydown']) {
-    window.addEventListener(type, develops ? endDevelop : scatter, { once: true, passive: true });
-  }
-  if (develops) {
-    develop(loaded, tooLong);
-    return;
+    window.addEventListener(type, scatter, { once: true, passive: true });
   }
   table.classList.add('ready', 'intro');
   await Promise.race([Promise.all(loaded), tooLong]);
