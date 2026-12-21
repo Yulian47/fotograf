@@ -13,7 +13,7 @@ python3 -m http.server 8000
 
 У `index.html`:
 
-- `Ім’я Прізвище` — ім’я фотографа (кілька місць);
+- `Name Surname` — ім’я фотографа (кілька місць);
 - `og:image` — повна адреса після підключення домену, сам файл — `images/og-grey.jpg` (1200×630).
 
 ## Як додати свої фото
@@ -41,4 +41,4 @@ python3 tools/photos.py шлях/до/фото/*.jpg
 - Демофото: пакети [budgie-backgrounds](https://github.com/buddiesofbudgie/budgie-backgrounds) та
   ubuntu-wallpapers-focal (Matt McNulty, Ryan Stone, Brad Huchteman), CC0 1.0.
   Знімки обрізано й переведено в чорно-біле.
-- Шрифт Geologica: SIL Open Font License, `fonts/OFL.txt`.
+- Шрифт Bodoni Moda (лише латиниця): SIL Open Font License, `fonts/OFL.txt`.

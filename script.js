@@ -22,7 +22,7 @@ function show(index) {
   loader.src = full;
 
   const [title, place] = [...figure.querySelector('figcaption').childNodes].map((n) => n.textContent.trim());
-  viewerCaption.textContent = `${current + 1} з ${figures.length}. ${title}${place ? ` — ${place}` : ''}`;
+  viewerCaption.textContent = `${current + 1} of ${figures.length}. ${title}${place ? `, ${place}` : ''}`;
 }
 
 function openViewer(index) {

@@ -15,8 +15,8 @@ from PIL import Image, ImageOps
 OUT = Path(__file__).resolve().parent.parent / "images"
 
 FIGURE = """<figure style="--r:{ratio}">
-  <a href="images/{name}-2000.webp"><img src="images/{name}-900.webp" width="{w}" height="{h}" alt="ОПИШІТЬ ФОТО"></a>
-  <figcaption>НАЗВА <span>Місце</span></figcaption>
+  <a href="images/{name}-2000.webp"><img src="images/{name}-900.webp" width="{w}" height="{h}" alt="DESCRIBE THE PHOTO"></a>
+  <figcaption>TITLE <span>Place</span></figcaption>
 </figure>"""
 
 
