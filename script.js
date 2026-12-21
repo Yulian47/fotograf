@@ -124,7 +124,6 @@ const DROP_STEP = 45; // пауза між відбитками, що падаю
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
 const topbar = document.querySelector('.top');
-const hint = document.querySelector('.hint');
 const portrait = matchMedia('(orientation: portrait)');
 const touch = matchMedia('(hover: none), (pointer: coarse)'); // деякі телефони заявляють, що мають hover
 
@@ -184,7 +183,7 @@ function spread({ order }) {
   return 1 - (1 - Math.min(Math.max(p, 0), 1)) ** 4;
 }
 
-/* ---------- Прозорі топбар і футер ----------
+/* ---------- Написи поверх фото ----------
    Кожна літера й значок окремо стають білими над темним місцем фото і темними над світлим. */
 
 // Розбиває напис на літери, а для програм читання з екрана лишає його цілим.
@@ -204,7 +203,6 @@ function letters(el) {
 
 const marks = [
   iris, ...letters(topbar.querySelector('h1')),
-  ...[...hint.children].flatMap(letters),
   menuButton.querySelector('svg'),
 ];
 const lasting = marks.length; // далі йдуть літери кнопки меню: вони міняються разом із написом
@@ -242,7 +240,7 @@ function tint() {
   const still = intro === null && !table.classList.contains('developing');
   // Телефон після дотику теж повідомляє про :hover, хоча вигляд фото не змінюється.
   const hovered = still && !touch.matches && !table.classList.contains('moving') ? table.querySelector('figure:hover') : null;
-  const footTop = table.clientHeight - hint.offsetHeight;
+  const footTop = table.clientHeight - topbar.offsetHeight; // кнопка меню така ж заввишки, як топбар
   const near = [];
   if (still) {
     for (const card of cards) {
@@ -267,7 +265,6 @@ function tint() {
   };
   marks.forEach((el, i) => {
     const { x, y, half } = markBoxes[i];
-    if (!half) return; // підказка для іншого пристрою схована
     let sum = 0;
     for (const dx of [-0.7, 0, 0.7]) for (const dy of [-6, 0, 6]) sum += lightAt(x + dx * half, y + dy);
     const light = sum / 9;
@@ -275,9 +272,6 @@ function tint() {
     const white = el.classList.contains('white') ? light < 128 : light < 108;
     el.classList.toggle('white', white);
   });
-  // Підказка поступається місцем підпису наведеного фото.
-  const box = hovered?.getBoundingClientRect();
-  hint.classList.toggle('away', Boolean(box) && box.bottom > footTop && box.left < hint.offsetWidth / 2);
 }
 for (const type of ['pointerover', 'pointerout', 'transitionend']) table.addEventListener(type, tint);
 
@@ -325,9 +319,9 @@ function layout() {
     return placed;
   };
 
-  // Ряди стоять між топбаром і футером, а хаотичні фото проїжджають і під ними.
+  // Ряди стоять між топбаром і кнопкою меню, а хаотичні фото проїжджають і під ними.
   const top = topbar.offsetHeight;
-  const rowsH = vh - top - hint.offsetHeight;
+  const rowsH = vh - top * 2; // знизу стільки ж місця для кнопки меню
   const rowCount = rowsH > vw * 1.2 ? 3 : 2; // на вузькому високому екрані два ряди лишали б порожнечу
   const rows = Array.from({ length: rowCount }, line);
   const rowH = (rowsH - gap * (rowCount - 1)) / rowCount;

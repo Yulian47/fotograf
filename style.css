@@ -105,18 +105,13 @@ figcaption {
 
 /* Без JavaScript фото просто йдуть одне за одним */
 @media (scripting: none) {
-  .hint { position: static; }
   .table { overflow: visible; padding-top: var(--top); }
   .table figure { position: static; margin: 0 var(--edge) var(--edge); }
   .table img { height: auto; }
   figcaption { opacity: 1; }
 }
 
-.hint {
-  position: fixed; inset: auto 0 0; z-index: 3; pointer-events: none; transition: opacity .25s;
-  padding: 16px calc(var(--edge) + 124px) 18px var(--edge); font-size: 1rem; font-weight: 500; line-height: 1.4; }
 
-.hint.away { opacity: 0; }
 
 /* Меню: діафрагма в куті, екран відкривається колом із неї */
 .menu-button {
@@ -171,8 +166,6 @@ figcaption {
   .menu-list { columns: 2; }
 }
 
-@media (hover: hover) and (pointer: fine) { .hint-touch { display: none; } }
-@media (hover: none), (pointer: coarse) { .hint-mouse { display: none; } }
 
 /* Перегляд */
 .viewer { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--dark); color: var(--ground); }
