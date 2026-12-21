@@ -56,13 +56,13 @@ viewerImg.addEventListener('touchend', (e) => {
 /* ---------- Рух фото під час скролу ----------
    Ряди:    верхній їде вліво, нижній управо.
    Колонки: перша їде вгору, друга вниз, і так далі.
-   Тригер:  кожні SWITCH_AFTER пікселів скролу ряди стають колонками і навпаки. */
+   Тригер:  поворот екрана. Горизонтально — ряди, вертикально — колонки. */
 
-const SWITCH_AFTER = 2000;
 const MORPH_MS = 900;
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
+const portrait = matchMedia('(orientation: portrait)');
 
 // Копії потрібні, щоб ряди й колонки були довшими за екран і повторювалися без кінця.
 const copies = Math.max(2, Math.ceil(28 / figures.length));
@@ -90,9 +90,8 @@ for (let n = 0; n < copies; n++) {
 
 let position = 0; // скільки прогорнуто
 let target = 0; // куди їдемо
-let columns = false; // поточний стан: ряди чи колонки
-let switchedAt = 0; // де востаннє змінився стан
-let morph = 0; // 0 — ряди, 1 — колонки, між ними — перехід
+let columns = portrait.matches; // поточний стан: ряди чи колонки
+let morph = columns ? 1 : 0; // 0 — ряди, 1 — колонки, між ними — перехід
 let lastTime = 0;
 let frame = 0;
 let drag = null;
@@ -151,13 +150,6 @@ function layout() {
   draw(true);
 }
 
-function switchIfNeeded() {
-  if (Math.abs(position - switchedAt) < SWITCH_AFTER) return;
-  switchedAt = position;
-  columns = !columns;
-  run();
-}
-
 function run() {
   if (frame) return;
   lastTime = performance.now();
@@ -169,7 +161,6 @@ function step(now) {
   lastTime = now;
   position += (target - position) * (1 - Math.exp(-dt / 130));
   if (Math.abs(target - position) < 0.3) position = target;
-  switchIfNeeded();
 
   const goal = columns ? 1 : 0;
   const morphing = morph !== goal;
@@ -185,7 +176,6 @@ function moveTo(value, instant = reducedMotion.matches) {
   target = value;
   if (instant) {
     position = target;
-    switchIfNeeded();
     draw();
   } else {
     run();
@@ -269,11 +259,16 @@ table.addEventListener('focusin', (e) => {
   const c = cards.find((card) => card.el === e.target.parentElement);
   const slot = columns ? c.inColumn : c.inRow;
   const middle = columns ? (table.clientHeight - slot.h) / 2 : (table.clientWidth - slot.w) / 2;
-  const value = (middle - slot.start) * slot.line.direction;
-  switchedAt = value; // перехід між фото клавішею Tab не змінює стан
-  moveTo(value, true);
+  moveTo((middle - slot.start) * slot.line.direction, true);
+});
+
+portrait.addEventListener('change', () => {
+  columns = portrait.matches;
+  drag = null;
+  table.classList.remove('dragging');
+  run();
 });
 
 layout();
 new ResizeObserver(layout).observe(table);
-moveTo(220); // короткий рух на старті показує, як їдуть ряди
+moveTo(220); // короткий рух на старті показує, як рухаються фото
