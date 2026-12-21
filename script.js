@@ -53,53 +53,66 @@ viewerImg.addEventListener('touchend', (e) => {
   if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
 });
 
-/* ---------- Два ряди: під час скролу верхній їде вліво, нижній управо ---------- */
+/* ---------- Рух фото під час скролу ----------
+   Ряди:    верхній їде вліво, нижній управо.
+   Колонки: перша їде вгору, друга вниз, і так далі.
+   Тригер:  кожні SWITCH_AFTER пікселів скролу ряди стають колонками і навпаки. */
+
+const SWITCH_AFTER = 2000;
+const MORPH_MS = 900;
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
-const DIRECTION = [-1, 1]; // верхній ряд, нижній ряд
 
-// Непарні фото йдуть у верхній ряд, парні — у нижній. Копії потрібні,
-// щоб ряд був довшим за екран і повторювався без кінця.
-const rows = DIRECTION.map((direction, r) => {
-  const originals = figures.filter((_, i) => i % 2 === r);
-  const copies = Math.max(2, Math.ceil(14 / originals.length));
-  const cards = [];
-  for (let n = 0; n < copies; n++) {
-    originals.forEach((figure, k) => {
-      let el = figure;
-      if (n > 0) {
-        el = figure.cloneNode(true);
-        el.setAttribute('aria-hidden', 'true');
-        el.querySelector('a').tabIndex = -1;
-        table.append(el);
-      }
-      const jitter = Math.abs(Math.sin((k + 1) * 12.99 + r * 4.1));
-      cards.push({
-        el, figure, x: 0, w: 0, y: 0,
-        ratio: Number(figure.style.getPropertyValue('--r')) || 1.5,
-        size: 0.8 + jitter * 0.2, // трохи різна висота, щоб ряд не був стрічкою
-        shift: (k * 0.62 + r * 0.3) % 1, // місце по вертикалі у вільному просторі ряду
-      });
+// Копії потрібні, щоб ряди й колонки були довшими за екран і повторювалися без кінця.
+const copies = Math.max(2, Math.ceil(28 / figures.length));
+const cards = [];
+for (let n = 0; n < copies; n++) {
+  figures.forEach((figure, i) => {
+    let el = figure;
+    if (n > 0) {
+      el = figure.cloneNode(true);
+      el.setAttribute('aria-hidden', 'true');
+      el.querySelector('a').tabIndex = -1;
+      table.append(el);
+    }
+    const k = Math.floor(i / 2);
+    const r = i % 2;
+    cards.push({
+      el, figure, row: r,
+      ratio: Number(figure.style.getPropertyValue('--r')) || 1.5,
+      size: 0.8 + Math.abs(Math.sin((k + 1) * 12.99 + r * 4.1)) * 0.2, // трохи різна висота в ряду
+      shift: (k * 0.62 + r * 0.3) % 1, // місце по вертикалі у вільному просторі ряду
+      inRow: null, inColumn: null, // розмір і місце в кожному з двох станів
     });
-  }
-  return { direction, cards, length: 0, maxW: 0 };
-});
+  });
+}
 
-let position = 0; // де ряди зараз
-let target = 0; // куди вони їдуть
+let position = 0; // скільки прогорнуто
+let target = 0; // куди їдемо
+let columns = false; // поточний стан: ряди чи колонки
+let switchedAt = 0; // де востаннє змінився стан
+let morph = 0; // 0 — ряди, 1 — колонки, між ними — перехід
+let lastTime = 0;
 let frame = 0;
 let drag = null;
 let dragged = false; // щоб перетягування не відкривало фото
 
 const wrap = (value, size) => ((value % size) + size) % size;
+const mix = (a, b, t) => a + (b - a) * t;
 
-function draw() {
-  for (const row of rows) {
-    for (const c of row.cards) {
-      // Фото, що зникло за краєм, з’являється з протилежного боку.
-      const x = wrap(c.x + position * row.direction + row.maxW, row.length) - row.maxW;
-      c.el.style.transform = `translate3d(${x}px, ${c.y}px, 0)`;
+// Фото, що зникло за краєм, з’являється з протилежного боку.
+const travel = (slot) => wrap(slot.start + position * slot.line.direction + slot.line.max, slot.line.length) - slot.line.max;
+
+function draw(resize = false) {
+  const t = morph * morph * (3 - 2 * morph);
+  for (const { el, inRow: a, inColumn: b } of cards) {
+    const x = mix(travel(a), b.side, t);
+    const y = mix(a.side, travel(b), t);
+    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    if (resize) {
+      el.style.width = `${mix(a.w, b.w, t)}px`;
+      el.style.height = `${mix(a.h, b.h, t)}px`;
     }
   }
   iris.style.transform = `rotate(${position * 0.15}deg)`;
@@ -108,39 +121,74 @@ function draw() {
 function layout() {
   const { clientWidth: vw, clientHeight: vh } = table;
   const gap = Math.max(12, Math.min(vw * 0.02, 32));
+
+  // Лінія — це один ряд або одна колонка; парні й непарні рухаються назустріч.
+  const line = (_, i) => ({ direction: i % 2 ? 1 : -1, length: 0, max: 0 });
+  const place = (to, size, slot) => {
+    const placed = { ...slot, line: to, start: to.length };
+    to.length += size + gap;
+    to.max = Math.max(to.max, size);
+    return placed;
+  };
+
+  const rows = [0, 1].map(line);
   const rowH = (vh - gap) / 2;
-  rows.forEach((row, r) => {
-    let x = 0;
-    row.maxW = 0;
-    for (const c of row.cards) {
-      const h = Math.min(rowH * c.size, (vw * 0.78) / c.ratio);
-      c.w = h * c.ratio;
-      c.x = x;
-      c.y = r * (rowH + gap) + (rowH - h) * c.shift;
-      c.el.style.width = `${c.w}px`;
-      c.el.style.height = `${h}px`;
-      x += c.w + gap;
-      row.maxW = Math.max(row.maxW, c.w);
-    }
-    row.length = x;
+  for (const c of cards) {
+    const h = Math.min(rowH * c.size, (vw * 0.78) / c.ratio);
+    const w = h * c.ratio;
+    c.inRow = place(rows[c.row], w, { w, h, side: c.row * (rowH + gap) + (rowH - h) * c.shift });
+  }
+
+  const count = vw >= 640 && vw > vh ? 4 : 2;
+  const edge = parseFloat(getComputedStyle(document.querySelector('.top')).paddingLeft);
+  const cols = Array.from({ length: count }, line);
+  const w = (vw - edge * 2 - gap * (count - 1)) / count;
+  cards.forEach((c, i) => {
+    const col = i % count;
+    const h = w / c.ratio;
+    c.inColumn = place(cols[col], h, { w, h, side: edge + col * (w + gap) });
   });
-  draw();
+  draw(true);
 }
 
-function step() {
-  position += (target - position) * 0.12;
+function switchIfNeeded() {
+  if (Math.abs(position - switchedAt) < SWITCH_AFTER) return;
+  switchedAt = position;
+  columns = !columns;
+  run();
+}
+
+function run() {
+  if (frame) return;
+  lastTime = performance.now();
+  frame = requestAnimationFrame(step);
+}
+
+function step(now) {
+  const dt = Math.min(Math.max(now - lastTime, 0), 50);
+  lastTime = now;
+  position += (target - position) * (1 - Math.exp(-dt / 130));
   if (Math.abs(target - position) < 0.3) position = target;
-  draw();
-  frame = position === target ? 0 : requestAnimationFrame(step);
+  switchIfNeeded();
+
+  const goal = columns ? 1 : 0;
+  const morphing = morph !== goal;
+  if (morphing) {
+    const part = reducedMotion.matches ? 1 : dt / MORPH_MS;
+    morph = goal ? Math.min(1, morph + part) : Math.max(0, morph - part);
+  }
+  draw(morphing);
+  frame = position === target && morph === goal ? 0 : requestAnimationFrame(step);
 }
 
 function moveTo(value, instant = reducedMotion.matches) {
   target = value;
   if (instant) {
     position = target;
+    switchIfNeeded();
     draw();
-  } else if (!frame) {
-    frame = requestAnimationFrame(step);
+  } else {
+    run();
   }
 }
 
@@ -159,15 +207,18 @@ window.addEventListener('keydown', (e) => {
   moveTo(target + way * 160);
 });
 
-/* Палець або миша: рух угору-вниз — це скрол, рух убік тягне ряд за собою. */
+/* Палець або миша: рух уздовж ряду чи колонки тягне їх за собою, рух упоперек — це скрол. */
 table.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || !e.isPrimary) return;
   dragged = false;
   target = position;
-  const top = e.clientY - table.getBoundingClientRect().top < table.clientHeight / 2;
+  const box = table.getBoundingClientRect();
+  const lines = new Set(cards.map((c) => (columns ? c.inColumn : c.inRow).line)).size;
+  const across = columns ? (e.clientX - box.left) / box.width : (e.clientY - box.top) / box.height;
   drag = {
-    id: e.pointerId, startX: e.clientX, startY: e.clientY, from: position,
-    direction: DIRECTION[top ? 0 : 1], vertical: null, last: position, t: e.timeStamp, speed: 0,
+    id: e.pointerId, startX: e.clientX, startY: e.clientY, from: position, columns,
+    direction: Math.floor(across * lines) % 2 ? 1 : -1,
+    along: null, last: position, t: e.timeStamp, speed: 0,
   };
 });
 
@@ -175,14 +226,15 @@ table.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.startX;
   const dy = e.clientY - drag.startY;
+  const [main, cross] = drag.columns ? [dy, dx] : [dx, dy];
   if (!dragged) {
     if (Math.hypot(dx, dy) < 6) return;
     dragged = true;
-    drag.vertical = Math.abs(dy) > Math.abs(dx);
+    drag.along = Math.abs(main) > Math.abs(cross);
     table.setPointerCapture(e.pointerId);
     table.classList.add('dragging');
   }
-  moveTo(drag.from + (drag.vertical ? -dy * 1.5 : dx * drag.direction), true);
+  moveTo(drag.from + (drag.along ? main * drag.direction : -cross * 1.5), true);
   const ms = Math.max(e.timeStamp - drag.t, 4);
   drag.speed = drag.speed * 0.6 + ((position - drag.last) / ms) * 0.4;
   drag.last = position;
@@ -207,18 +259,21 @@ table.addEventListener('click', (e) => {
   if (dragged) { e.preventDefault(); return; }
   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
-  const card = rows.flatMap((row) => row.cards).find((c) => c.el === link.parentElement);
+  const card = cards.find((c) => c.el === link.parentElement);
   openViewer(figures.indexOf(card.figure));
 });
 
 // Клавіша Tab: підсунути фото у фокусі на середину екрана.
 table.addEventListener('focusin', (e) => {
   if (!e.target.matches(':focus-visible')) return;
-  for (const row of rows) {
-    const c = row.cards.find((card) => card.el === e.target.parentElement);
-    if (c) moveTo((table.clientWidth / 2 - c.w / 2 - c.x) * row.direction, true);
-  }
+  const c = cards.find((card) => card.el === e.target.parentElement);
+  const slot = columns ? c.inColumn : c.inRow;
+  const middle = columns ? (table.clientHeight - slot.h) / 2 : (table.clientWidth - slot.w) / 2;
+  const value = (middle - slot.start) * slot.line.direction;
+  switchedAt = value; // перехід між фото клавішею Tab не змінює стан
+  moveTo(value, true);
 });
 
+layout();
 new ResizeObserver(layout).observe(table);
 moveTo(220); // короткий рух на старті показує, як їдуть ряди
