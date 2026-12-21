@@ -83,14 +83,15 @@ figcaption {
   .table.loose img:not(.color) { filter: blur(calc(max(0, .45 - var(--depth)) * 2.6px)); }
 }
 
-/* Початок: відбитки падають на стос, потім розлітаються (рух — у script.js) */
+/* Початок: купка лежить у глибині в серпанку, потім фото вилітають до глядача (рух — у script.js) */
 @media (scripting: enabled) {
   .table:not(.ready) figure { opacity: 0; }
 }
-.table.intro figure { z-index: auto; opacity: 0; scale: 1.3; transition: opacity .2s, scale .4s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 2px 14px rgb(0 0 0 / .28); }
-.table.intro figure.down { opacity: 1; scale: 1; }
-.table.intro.scatter figure { box-shadow: var(--shadow, none); transition: scale .3s, box-shadow .8s; }
-.table.intro:not(.scatter) img:not(.color) { opacity: 1; filter: none; }
+.table.intro figure { opacity: 0; transition: opacity .5s; box-shadow: 0 1px 5px rgb(0 0 0 / .22); }
+.table.intro figure.down:not(.copy) { opacity: 1; }
+.table.intro.scatter figure { box-shadow: var(--shadow, none); transition: box-shadow 1.2s .3s; }
+.table.intro img:not(.color) { opacity: .5; filter: none; }
+.table.intro.scatter img:not(.color) { opacity: var(--clear); transition: opacity 1s .2s; }
 
 /* Початок на телефоні: фото проявляються, як у ванночці з проявником */
 .table.developing figure { background: none; }

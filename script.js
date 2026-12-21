@@ -117,10 +117,10 @@ const FASTEST = 1.5; // швидкість найближчого
 const HAZE = 0.5; // виразність найдальшого фото: 1 — без серпанку
 const BLEED = 0.45; // яка частина фото може ховатися за лівим чи правим краєм екрана
 const MORPH_MS = 900;
-const SPREAD_MS = 1100; // розліт одного фото зі стосу
-const SPREAD_STEP = 22; // затримка між сусідніми фото
+const SPREAD_MS = 1700; // політ одного фото з глибини
+const SPREAD_STEP = 45; // затримка між сусідніми фото
+const PILE_SIZE = 0.13; // розмір купки в глибині відносно меншої сторони екрана
 const DEVELOP_STEP = 110; // пауза між фото, що проявляються на телефоні
-const DROP_STEP = 45; // пауза між відбитками, що падають на стос
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
@@ -136,6 +136,7 @@ for (let n = 0; n < copies; n++) {
     let el = figure;
     if (n > 0) {
       el = figure.cloneNode(true);
+      el.classList.add('copy');
       el.setAttribute('aria-hidden', 'true');
       el.querySelector('a').tabIndex = -1;
       table.append(el);
@@ -150,7 +151,7 @@ for (let n = 0; n < copies; n++) {
       inRow: null, loose: null, // розмір і місце в кожному з двох станів
       pile: null, // місце в стосі на початку
       depth: (0.5 + i * 0.6494) % 1, // 0 — далеко, 1 — близько
-      order: i, tilt: Math.sin(i * 7.3 + 1) * 9, dx: Math.sin(i * 3.7) * 0.07, dy: Math.cos(i * 5.1) * 0.06,
+      order: i, tilt: Math.sin(i * 7.3 + 1) * 9, dx: Math.sin(i * 3.7) * 0.14, dy: Math.cos(i * 5.1) * 0.12,
     });
   });
 }
@@ -158,6 +159,7 @@ for (let n = 0; n < copies; n++) {
 const mix = (a, b, t) => a + (b - a) * t;
 
 for (const c of cards) {
+  c.rank = cards.filter((o) => o.depth > c.depth && !o.el.matches('.copy')).length; // 0 — найближче
   c.clear = mix(HAZE, 1, Math.min(c.depth / 0.75, 1)); // далекі фото світліші, ніби в серпанку
   c.el.style.setProperty('--z', Math.round(c.depth * 50));
   c.el.style.setProperty('--depth', c.depth.toFixed(3));
@@ -184,10 +186,10 @@ const wrap = (value, size) => ((value % size) + size) % size;
 const travel = (slot) => wrap(slot.start + position * slot.line.direction + slot.line.max, slot.line.length) - slot.line.max;
 
 // Наскільки фото вже відлетіло від стосу: 0 — лежить, 1 — на своєму місці. Верхні летять першими.
-function spread({ order }) {
+function spread({ rank }) {
   if (intro === 'pile') return 0;
-  const p = (performance.now() - intro - (figures.length - 1 - order) * SPREAD_STEP) / SPREAD_MS;
-  return 1 - (1 - Math.min(Math.max(p, 0), 1)) ** 4;
+  const p = Math.min(Math.max((performance.now() - intro - rank * SPREAD_STEP) / SPREAD_MS, 0), 1);
+  return p < 0.25 ? 4 * p * p * 0.8 : 1 - 0.8 * ((1 - p) / 0.75) ** 3.2; // розгін, а тоді м’яке гальмування
 }
 
 /* ---------- Написи поверх фото ----------
@@ -298,11 +300,15 @@ function draw(resize = false) {
     let h = mix(a.h, b.h, t);
     if (intro) {
       const out = spread(card);
-      x = mix(pile.x, x, out);
-      y = mix(pile.y, y, out);
-      w = mix(pile.w, w, out);
-      h = mix(pile.h, h, out);
-      el.style.rotate = `${card.tilt * (1 - out)}deg`;
+      // Перспектива: поки фото далеко, воно росте повільно, а поблизу — стрімко,
+      // і зсувається від центру рівно настільки, наскільки виросло.
+      const size = pile.w * (w / pile.w) ** out;
+      const near = (size - pile.w) / (w - pile.w);
+      x = mix(pile.x, x, near);
+      y = mix(pile.y, y, near);
+      h = mix(pile.h, h, near);
+      w = size;
+      el.style.rotate = `${card.tilt * (1 - near)}deg`;
     }
     el.style.translate = `${x}px ${y}px`; // не transform: масштаб при наведенні задає CSS
     if (resize) {
@@ -366,9 +372,9 @@ function layout() {
       : { w, h, side: (vw - w) / 2, start: -h - 200, line: { direction: 0, length: 1e6, max: 1e4 } };
   });
 
-  const side = Math.min(vw, vh) * 0.6;
+  const side = Math.min(vw, vh) * PILE_SIZE;
   for (const c of cards) {
-    const h = (side / Math.sqrt(c.ratio)) * 0.85;
+    const h = side / Math.sqrt(c.ratio);
     const w = h * c.ratio;
     c.pile = { w, h, x: (vw - w) / 2 + c.dx * side, y: (vh - h) / 2 + c.dy * side };
   }
@@ -409,7 +415,7 @@ function step(now) {
     morph = goal ? Math.min(1, morph + part) : Math.max(0, morph - part);
   }
   draw(morphing || intro !== null);
-  if (intro !== null && intro !== 'pile' && spread({ order: 0 }) === 1) {
+  if (intro !== null && intro !== 'pile' && spread({ rank: figures.length - 1 }) === 1) {
     endPile();
     table.classList.remove('intro');
   }
@@ -515,7 +521,7 @@ table.addEventListener('pointercancel', endDrag);
 table.addEventListener('dragstart', (e) => e.preventDefault());
 
 /* ---------- Початок ----------
-   Комп’ютер: стос. Чорно-білі фото падають на купку й розлітаються на місця.
+   Комп’ютер: маленька купка фото вже лежить у глибині, а тоді вони вилітають до глядача, ближчі першими.
    Телефон: проявлення. Чорно-білі фото проступають одне за одним.
    Перший скрол, свайп чи клавіша одразу завершує початок. */
 
@@ -599,12 +605,10 @@ async function playIntro() {
     return;
   }
   table.classList.add('ready', 'intro');
-  for (let i = 0; i < figures.length && intro === 'pile'; i++) {
-    await Promise.race([loaded[i], tooLong]);
-    cards.filter((c) => c.order === i).forEach((c) => c.el.classList.add('down'));
-    await pause(DROP_STEP);
-  }
-  await pause(300);
+  await Promise.race([Promise.all(loaded), tooLong]);
+  if (intro !== 'pile') return;
+  cards.forEach((c) => c.el.classList.add('down')); // купка вже лежить у глибині
+  await pause(900);
   scatter();
 }
 
