@@ -92,6 +92,9 @@ const FASTEST = 1.5; // швидкість найближчого
 const HAZE = 0.5; // виразність найдальшого фото: 1 — без серпанку
 const BLEED = 0.45; // яка частина фото може ховатися за лівим чи правим краєм екрана
 const MORPH_MS = 900;
+const DRIFT = 26; // px за секунду: так фото пливуть самі, коли ніхто нічого не робить
+const DRIFT_AFTER = 2500; // через скільки мс спокою починають
+const DRIFT_AFTER_LOOK = 8000; // те саме, коли курсор стоїть на фото: його, мабуть, роздивляються
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
@@ -381,6 +384,10 @@ function step(now) {
   lastTime = now;
   position += (target - position) * (1 - Math.exp(-dt / 130));
   if (Math.abs(target - position) < 0.3) position = target;
+  driftSpeed += ((drifting ? DRIFT * driftWay : 0) - driftSpeed) * (1 - Math.exp(-dt / 500));
+  if (!drifting && Math.abs(driftSpeed) < 1) driftSpeed = 0;
+  position += (driftSpeed * dt) / 1000;
+  target += (driftSpeed * dt) / 1000;
 
   const goal = vertical ? 1 : 0;
   const morphing = morph !== goal;
@@ -390,10 +397,11 @@ function step(now) {
   }
   draw(morphing);
   table.classList.toggle('moving', Math.abs(target - position) > 6 || morph !== goal);
-  frame = position === target && morph === goal ? 0 : requestAnimationFrame(step);
+  frame = position === target && morph === goal && !driftSpeed && !drifting ? 0 : requestAnimationFrame(step);
 }
 
 function moveTo(value, instant = reducedMotion.matches) {
+  driftWay = Math.sign(value - target) || driftWay;
   target = value;
   if (instant) {
     position = target;
@@ -402,6 +410,36 @@ function moveTo(value, instant = reducedMotion.matches) {
     run();
   }
 }
+
+/* Спокій: фото самі повільно пливуть туди, куди їх гортали востаннє, кожне зі своєю швидкістю.
+   Будь-яка дія це спиняє. Не пливуть у перегляді фото, під пальцем, коли фото вибране клавішею Tab,
+   і якщо в системі вимкнено анімацію. */
+let drifting = false;
+let driftSpeed = 0;
+let driftWay = 1;
+let driftTimer = 0;
+let cursor = '';
+
+function rest(stopNow = false) {
+  drifting = false;
+  if (stopNow) driftSpeed = 0;
+  clearTimeout(driftTimer);
+  driftTimer = setTimeout(() => {
+    if (reducedMotion.matches || viewer.open || drag || table.querySelector(':focus-visible')) return rest();
+    drifting = true;
+    run();
+  }, !touch.matches && table.querySelector('figure:hover') ? DRIFT_AFTER_LOOK : DRIFT_AFTER);
+}
+for (const type of ['wheel', 'keydown', 'pointerdown', 'pointerup', 'pointercancel', 'focusin']) {
+  window.addEventListener(type, () => rest(true), { capture: true, passive: true });
+}
+window.addEventListener('pointermove', (e) => {
+  // Коли фото проїжджає під нерухомим курсором, браузер теж може повідомити про рух.
+  const now = `${e.clientX} ${e.clientY}`;
+  if (now !== cursor) rest();
+  cursor = now;
+}, { passive: true });
+viewer.addEventListener('close', () => rest(true));
 
 let lean = 0; // куди схиляється скрол: більше нуля — вбік, менше — вгору-вниз
 window.addEventListener('wheel', (e) => {
@@ -574,3 +612,4 @@ document.fonts.ready.then(() => { // зі справжнім шрифтом лі
 });
 table.getBoundingClientRect(); // розкладка застосовується одразу, без переходів
 table.classList.add('ready'); // до першої розкладки фото сховані
+rest();
