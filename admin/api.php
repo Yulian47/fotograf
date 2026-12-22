@@ -155,7 +155,8 @@ function demo(): array
         $prices[] = ['title' => $text('h2', $li), 'price' => $text('p[1]', $li), 'text' => $text('p[2]', $li)];
     }
     $contact = [];
-    foreach (CONTACTS as $key => $label) $contact[$key] = ltrim($text("//dt[.='$label']/following-sibling::dd"), '@');
+    // Контакт із позначкою (example) чужий, тож в адмінці поле порожнє, доки не впишуть справжній
+    foreach (CONTACTS as $key => $label) $contact[$key] = preg_replace('~^@|^.*\(example\)$~', '', $text("//dt[.='$label']/following-sibling::dd"));
     return [
         'title' => $text('//h1/span[@class="unseen"]'),
         'rights' => preg_replace('~^© \d+ |\. All rights reserved\.$~u', '', $text('//p[@class="rights"]')),
