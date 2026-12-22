@@ -207,15 +207,24 @@ div.portrait { display: grid; place-items: center; background: #333; }
 .viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .viewer::backdrop { background: var(--dark); }
 .viewer > img { width: 100%; height: 100%; padding: var(--edge) var(--edge) 0; object-fit: contain; touch-action: pan-y pinch-zoom; }
-.viewer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 14px var(--edge) max(14px, env(safe-area-inset-bottom)); }
-.viewer-nav { display: flex; gap: 8px; }
-.viewer-nav button { min-height: 44px; padding: 8px 16px; border: 1px solid #7d7d7d; border-radius: var(--radius); background: none; }
-.viewer-nav button:hover { background: var(--ground); color: var(--ink); }
+/* Підпис і слова внизу стоять на тій самій лінії, що й Close, а Close там само, де Menu */
+.viewer-caption:focus { outline: none; } /* фокус спершу тут, щоб рамка не з’являлася на кнопці сама */
+.viewer-bar { display: flex; align-items: flex-end; gap: 24px; min-height: var(--top); padding: 8px calc(var(--edge) + 9.5rem) 0 var(--edge); }
+.viewer-caption { flex: 1; min-width: 0; margin-bottom: calc(1.28rem - .4em); font-size: .9375rem; line-height: 1.3; }
+.viewer-nav { display: flex; gap: 8px; margin: 0 -8px 5px; }
+.viewer-nav button {
+  min-height: 3rem; padding: 0 8px; border: 0; border-radius: var(--radius); background: none; font: 400 1.25rem/1.5 var(--head); letter-spacing: -.01em;
+  outline-offset: -5px; opacity: .65; transition: opacity .3s;
+}
+.viewer-nav button:hover { opacity: 1; }
 
 @media (max-width: 560px) {
-  .viewer-bar { flex-direction: column; align-items: stretch; }
-  .viewer-nav button { flex: 1; padding-inline: 8px; }
+  .viewer-bar { flex-direction: column; align-items: flex-start; gap: 0; padding: 14px var(--edge) 0; }
+  .viewer-caption { margin: 0; }
+  .viewer-nav { gap: 4px; }
 }
+@media (max-width: 400px) { .viewer-nav button { font-size: 1.125rem; } }
+@media (max-width: 330px) { .viewer-nav { gap: 0; } .viewer-nav button { padding: 4px 6px 0 8px; font-size: .8125rem; } }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

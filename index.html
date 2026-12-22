@@ -16,9 +16,9 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=29">
-  <script src="page.js?v=29"></script>
-  <script src="script.js?v=29" defer></script>
+  <link rel="stylesheet" href="style.css?v=30">
+  <script src="page.js?v=30"></script>
+  <script src="script.js?v=30" defer></script>
 </head>
 <body>
   <header class="top">
@@ -103,13 +103,16 @@
   <dialog class="viewer" aria-label="Photo viewer">
     <img alt="">
     <div class="viewer-bar">
-      <p class="viewer-caption" aria-live="polite"></p>
+      <p class="viewer-caption" aria-live="polite" tabindex="-1" autofocus></p>
       <div class="viewer-nav">
         <button type="button" data-go="-1">Previous</button>
         <button type="button" data-go="1">Next</button>
-        <button type="button" data-close>Close</button>
       </div>
     </div>
+    <button class="menu-button" type="button">
+      <span>Close</span>
+      <svg class="blades" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo"/></svg>
+    </button>
   </dialog>
 </body>
 </html>
