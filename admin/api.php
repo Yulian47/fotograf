@@ -158,6 +158,9 @@ function demo(): array
     foreach ($onPrices->query('//ul[@class="prices"]/li') as $li) {
         $prices[] = ['title' => $price('h2', $li), 'price' => $price('p[1]', $li), 'text' => $price('p[2]', $li)];
     }
+    [$onAbout, $about] = $open('about');
+    $paragraphs = [];
+    foreach ($onAbout->query('//section[@id="about"]/p') as $p) $paragraphs[] = trim($p->textContent);
     [, $detail] = $open('contact');
     $contact = [];
     // Контакт із позначкою (example) чужий, тож в адмінці поле порожнє, доки не впишуть справжній
@@ -167,7 +170,8 @@ function demo(): array
         'rights' => preg_replace('~^© \d+ |\. All rights reserved\.$~u', '', $text('//p[@class="rights"]')),
         'place' => $text('//p[@class="place"]'),
         'name' => explode(',', $text('//title'))[0], 'description' => $text('//meta[@name="description"]/@content'),
-        'about' => $open('about')[1]('//section[@id="about"]/p'), 'portrait' => '',
+        'about' => implode("\n\n", $paragraphs), 'portrait' => str_replace('-grey-900.webp', '', $about('//img[@class="portrait"]/@src')),
+        'social' => array_fill_keys(array_keys(SOCIAL), ''), // у демо немає справжніх адрес
         'prices' => $prices, 'contact' => $contact, 'photos' => $photos,
     ];
 }
@@ -222,6 +226,13 @@ function clean(array $in): array
     $contact['instagram'] = preg_replace('~^(https?://)?(www\.)?instagram\.com/|^@|[/?].*$~i', '', $contact['instagram']);
     if ($contact['email'] !== '' && !filter_var($contact['email'], FILTER_VALIDATE_EMAIL)) fail('Check the email address.');
 
+    $social = [];
+    foreach (SOCIAL as $key => $label) {
+        $link = preg_replace('~^(?!https?://)(?=.)~i', 'https://', line($in['social'][$key] ?? '', 200));
+        if ($link !== '' && !preg_match("~^https?://([a-z0-9-]+\\.)*$key\\.com/\\S+$~iD", $link)) fail("Paste the full link to your $label page.");
+        $social[$key] = $link;
+    }
+
     $name = line($in['name'] ?? '', 80);
     if ($name === '') fail('Enter the name.');
     $title = line($in['title'] ?? '', 60);
@@ -230,7 +241,7 @@ function clean(array $in): array
     return [
         'title' => $title, 'rights' => line($in['rights'] ?? '', 60) ?: $title, 'place' => line($in['place'] ?? '', 40), 'name' => $name, 'description' => line($in['description'] ?? '', 300), 'about' => block($in['about'] ?? ''),
         'portrait' => photo_size($portrait) ? $portrait : '',
-        'prices' => $prices, 'contact' => $contact, 'photos' => $photos,
+        'prices' => $prices, 'contact' => $contact, 'social' => $social, 'photos' => $photos,
     ];
 }
 

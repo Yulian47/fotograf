@@ -82,6 +82,8 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
         <label>Phone <input data-field="contact.phone" type="tel" maxlength="120"></label>
         <label>Instagram <input data-field="contact.instagram" maxlength="120" autocapitalize="none" spellcheck="false"><small>Your user name or a link to your profile</small></label>
         <label>City and country <input data-field="contact.city" maxlength="120"></label>
+        <label>Facebook <input data-field="social.facebook" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><small>The full link. Shown on the About page together with Instagram and LinkedIn</small></label>
+        <label>LinkedIn <input data-field="social.linkedin" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"></label>
       </section>
 
       <section id="account">

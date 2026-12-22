@@ -4,13 +4,14 @@ const ROOT = __DIR__ . '/..';
 const CONTENT = ROOT . '/content'; // усе, що змінює замовник; код сюди нічого не постачає
 const PAGES = ['index', 'work', 'about', 'prices', 'contact'];
 const CONTACTS = ['email' => 'Email', 'phone' => 'Phone', 'instagram' => 'Instagram', 'city' => 'Based in'];
+const SOCIAL = ['facebook' => 'Facebook', 'linkedin' => 'LinkedIn']; // повні посилання; Instagram беремо з контактів
 
 function load_content(): ?array
 {
     $file = CONTENT . '/content.json';
     $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
     if (!is_array($data) || empty($data['photos'])) return null;
-    return $data + ['title' => $data['name'], 'place' => '', 'rights' => $data['title'] ?? $data['name']];
+    return $data + ['title' => $data['name'], 'place' => '', 'social' => array_fill_keys(array_keys(SOCIAL), ''), 'rights' => $data['title'] ?? $data['name']];
 }
 
 function e(string $text): string
@@ -124,7 +125,16 @@ function render_about(array $c): string
     foreach (preg_split('/\R+/', $c['about'], -1, PREG_SPLIT_NO_EMPTY) as $paragraph) {
         $inside .= '<p>' . e($paragraph) . '</p>';
     }
-    return $inside;
+    $insta = $c['contact']['instagram'];
+    $links = [
+        'Facebook' => $c['social']['facebook'],
+        'Instagram' => $insta === '' ? '' : instagram($insta),
+        'LinkedIn' => $c['social']['linkedin'],
+    ];
+    $items = '';
+    foreach (array_filter($links) as $label => $url) $items .= '<li><a href="' . e($url) . "\">$label</a></li>";
+    // Самі посилання без тексту й портрета сторінки не роблять.
+    return $inside === '' || $items === '' ? $inside : "$inside<ul class=\"social\">$items</ul>";
 }
 
 function render_prices(array $prices): string
@@ -136,6 +146,11 @@ function render_prices(array $prices): string
     return $rows === '' ? '' : "<ul class=\"prices\">$rows</ul>";
 }
 
+function instagram(string $user): string
+{
+    return 'https://www.instagram.com/' . rawurlencode($user) . '/';
+}
+
 function render_contact(array $contact): string
 {
     $rows = '';
@@ -145,7 +160,7 @@ function render_contact(array $contact): string
         $link = match ($key) {
             'email' => 'mailto:' . $text,
             'phone' => 'tel:' . preg_replace('/[^\d+]/', '', $text),
-            'instagram' => 'https://www.instagram.com/' . rawurlencode($text) . '/',
+            'instagram' => instagram($text),
             default => '',
         };
         $shown = e($key === 'instagram' ? "@$text" : $text);
