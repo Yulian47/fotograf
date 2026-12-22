@@ -41,7 +41,7 @@ python3 -m http.server 8000
 - `Elias Nordhaug` — вигадане ім’я фотографа у `<title>` і `og:title`, на всіх п’яти сторінках;
 - `<h1>` — напис угорі: логотип стоїть замість великої O, повний текст повторіть у `.unseen`;
 - `.place` — місце вгорі праворуч, `.rights` — авторські права внизу, на всіх сторінках (рік оновлюється сам);
-- `about.html`: портрет `images/portrait-grey-900.webp`, якого ще немає, та вигадані текст і посилання на соцмережі;
+- `about.html`: портрет `images/portrait-grey-900.webp`, текст і посилання на соцмережі, усе демонстраційне;
 - `prices.html`, `contact.html`: усе в квадратних дужках, ціни `0,000`, пошта, телефон (в адресах `mailto:` і `tel:` теж), Instagram, місто;
 - `og:image` — повна адреса після підключення домену, сам файл — `images/og-grey.jpg` (1200×630).
 
@@ -80,6 +80,7 @@ python3 tools/photos.py шлях/до/фото/*.jpg
 
 ## Ліцензії
 
+- Демопортрет: Till Daling, [Pexels](https://www.pexels.com/photo/a-vlogger-holding-a-camera-12642999/), Pexels License. На ньому реальна людина, тож перед запуском замініть.
 - Демофото: пакети [budgie-backgrounds](https://github.com/buddiesofbudgie/budgie-backgrounds) та
   ubuntu-wallpapers-focal (Matt McNulty, Ryan Stone, Brad Huchteman), CC0 1.0.
   Знімки обрізано, основні версії переведено в чорно-біле.
