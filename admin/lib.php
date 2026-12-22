@@ -109,7 +109,7 @@ function render_themes(array $photos): string
         $cover = $theme === 'All' ? end($in) : $in[0];
         $src = e($cover['src']);
         $size = 'width="' . (int) $cover['w'] . '" height="' . (int) $cover['h'] . '"';
-        $items .= '<li><a href="./#' . rawurlencode((string) $theme) . "\"><img src=\"$src-grey-900.webp\" $size alt=\"\">"
+        $items .= '<li><a href="#' . rawurlencode((string) $theme) . "\"><img src=\"$src-grey-900.webp\" $size alt=\"\">"
             . "<img class=\"color\" src=\"$src-color-900.webp\" $size alt=\"\" loading=\"lazy\">"
             . '<span>' . e((string) $theme) . ' <small>' . count($in) . '</small></span></a></li>';
     }

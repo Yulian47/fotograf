@@ -47,7 +47,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
 
       <section id="photos">
         <h2>Photos <span id="count"></span></h2>
-        <p>The first photo of a theme is its cover in the menu. Aim for at least five photos in each theme, otherwise they repeat on screen.</p>
+        <p>Each theme opens as a catalogue on the Work page, and its first photo is the cover there.</p>
         <label class="add main">Add photos<input id="add" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
         <ol id="photo-list"></ol>
         <datalist id="themes"></datalist>

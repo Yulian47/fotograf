@@ -9,7 +9,7 @@ window.addEventListener('pagereveal', (e) => {
   e.viewTransition.types?.add(before === now ? 'section' : now ? 'close' : 'open');
 });
 
-// Що було на головній, коли з неї пішли: тема, місце скролу. Close повертає туди ж.
+// Що було на головній, коли з неї пішли: місце скролу й розкладка. Close повертає туди ж.
 function savedHome() {
   try {
     return JSON.parse(sessionStorage.getItem('home')) ?? {};
@@ -22,10 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!document.body.classList.contains('page')) return;
   const rights = document.querySelector('.rights');
   rights.textContent = rights.textContent.replace(/\d{4}/, new Date().getFullYear());
-  const themes = [...document.querySelectorAll('.themes a')];
-  const chosen = `#${encodeURIComponent(savedHome().theme ?? 'All')}`;
-  (themes.find((a) => a.hash === chosen) ?? themes[0])?.setAttribute('aria-current', 'true');
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') document.querySelector('.menu-button').click();
+    if (e.key === 'Escape' && !document.querySelector('dialog[open]')) document.querySelector('a.menu-button').click();
   });
 });

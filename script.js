@@ -1,85 +1,4 @@
-const photos = [...document.querySelectorAll('.table figure')]; // усі фото
-let figures = photos; // фото обраної теми
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-
-/* ---------- Перегляд фото ---------- */
-
-const viewer = document.querySelector('.viewer');
-const viewerImg = viewer.querySelector('img');
-const viewerCaption = viewer.querySelector('.viewer-caption');
-let current = 0;
-let viewing = false;
-
-function show(index) {
-  current = (index + figures.length) % figures.length;
-  const figure = figures[current];
-  const thumb = figure.querySelector('img');
-  const full = figure.querySelector('a').href;
-
-  // Мініатюра вже завантажена, тож показуємо її, доки вантажиться велике фото.
-  viewerImg.src = thumb.dataset.color || thumb.src;
-  viewerImg.alt = thumb.alt;
-  const loader = new Image();
-  loader.onload = () => { if (figures[current] === figure) viewerImg.src = full; };
-  loader.src = full;
-
-  viewerCaption.textContent = [`${current + 1} of ${figures.length}`, figure.querySelector('figcaption').textContent].filter(Boolean).join('. ');
-}
-
-function openViewer(index) {
-  show(index);
-  viewing = true;
-  viewer.showModal();
-  document.documentElement.style.overflow = 'hidden';
-}
-
-viewer.addEventListener('close', () => {
-  viewing = false;
-  document.documentElement.style.overflow = '';
-});
-viewer.addEventListener('click', (e) => {
-  const button = e.target.closest('button');
-  if (!button) return;
-  if (button.dataset.go) show(current + Number(button.dataset.go));
-  else viewer.close();
-});
-viewer.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') show(current - 1);
-  if (e.key === 'ArrowRight') show(current + 1);
-});
-
-let swipe = null;
-viewerImg.addEventListener('touchstart', (e) => {
-  swipe = e.touches.length === 1 ? e.touches[0].clientX : null;
-}, { passive: true });
-viewerImg.addEventListener('touchend', (e) => {
-  if (swipe === null || (window.visualViewport?.scale ?? 1) > 1) return;
-  const dx = e.changedTouches[0].clientX - swipe;
-  if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
-});
-
-/* ---------- Теми ---------- */
-
-const ALL = 'All';
-
-// Тема стоїть в адресі після #, а без неї лишається та, яку дивилися востаннє.
-function chooseTheme() {
-  let theme = '';
-  try {
-    theme = decodeURIComponent(location.hash.slice(1));
-  } catch { /* зіпсована адреса */ }
-  const known = (name) => name === ALL || (name && photos.some((f) => f.dataset.theme === name));
-  const saved = savedHome();
-  if (!known(theme)) theme = known(saved.theme) ? saved.theme : ALL;
-  figures = photos.filter((f) => theme === ALL || f.dataset.theme === theme);
-  deal();
-  if (theme === saved.theme && Number.isFinite(saved.position)) {
-    position = target = saved.position;
-    if (!touch.matches) vertical = saved.vertical !== false;
-    morph = vertical ? 1 : 0;
-  }
-  return theme;
-}
 
 /* ---------- Рух фото під час скролу ----------
    Вгору-вниз: фото розкидані хаотично. Великі ближче й швидші, малі далі й повільніші,
@@ -108,13 +27,9 @@ const mix = (a, b, t) => a + (b - a) * t;
 const cards = [];
 let looseCount = 0; // скільки карток беруть участь у хаотичній розкладці, решта — лише в рядах
 
-// Роздає картки для обраних фото. Копії потрібні, щоб ряди були довшими за екран
-// і повторювалися без кінця, а в малій темі — ще й щоб екран не порожнів.
+// Роздає картки. Копії потрібні, щоб ряди були довшими за екран і повторювалися без кінця,
+// а коли фото мало — ще й щоб екран не порожнів.
 function deal() {
-  for (const { el, figure } of cards) if (el !== figure) el.remove();
-  cards.length = 0;
-  for (const photo of photos) photo.hidden = !figures.includes(photo);
-
   const count = figures.length;
   looseCount = count < 5 ? count * Math.ceil(5 / count) : count;
   const laps = Math.max(2, Math.ceil(28 / count));
@@ -124,7 +39,6 @@ function deal() {
     let el = figure;
     if (lap > 0) {
       el = figure.cloneNode(true);
-      el.classList.remove('lit');
       el.setAttribute('aria-hidden', 'true');
       el.querySelector('a').tabIndex = -1;
       table.append(el);
@@ -540,7 +454,7 @@ function addColor(el) {
   color.alt = '';
   color.src = grey.dataset.color;
   color.decode().then(() => {
-    if (!el.querySelector('.color')) grey.after(color); // тему могли перемкнути, поки вантажилося
+    if (!el.querySelector('.color')) grey.after(color);
   }, () => {});
 }
 
@@ -595,15 +509,17 @@ portrait.addEventListener('change', () => {
   if (touch.matches) setVertical(uprightByDefault());
 });
 
-let theme = chooseTheme();
+deal();
+const saved = savedHome();
+if (Number.isFinite(saved.position)) {
+  position = target = saved.position;
+  if (!touch.matches) vertical = saved.vertical !== false;
+  morph = vertical ? 1 : 0;
+}
 layout();
-window.addEventListener('hashchange', () => {
-  theme = chooseTheme();
-  layout();
-});
 window.addEventListener('pagehide', () => {
   try {
-    sessionStorage.setItem('home', JSON.stringify({ theme, position, vertical }));
+    sessionStorage.setItem('home', JSON.stringify({ position, vertical }));
   } catch { /* сховище вимкнено */ }
 });
 new ResizeObserver(layout).observe(table);
