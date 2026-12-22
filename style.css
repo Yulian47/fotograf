@@ -60,6 +60,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Написи поверх фото. Ореол кольору тла: на чистому тлі непомітний, на строкатому фото відділяє літери */
 .mark { text-shadow: 0 0 5px var(--ground), 0 0 10px var(--ground); transition: color .2s, text-shadow .2s; }
 .mark.white { color: #fff; text-shadow: 0 0 5px rgb(0 0 0 / .7), 0 0 10px rgb(0 0 0 / .5); }
+svg.mark { filter: drop-shadow(0 0 3px var(--ground)); }
+svg.mark.white { filter: drop-shadow(0 0 3px rgb(0 0 0 / .6)); }
+.menu-button[aria-expanded="true"] svg { filter: none; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Полотно */
@@ -134,22 +137,15 @@ figcaption:empty { display: none; }
   font: 400 1.25rem/1.5 var(--head); letter-spacing: -.01em; transition: color .35s;
 }
 .menu-button svg { width: 2.25rem; height: 2.25rem; flex: none; }
-.blades { fill: currentColor; stroke: var(--ground); stroke-width: 1.1; transition: rotate .7s cubic-bezier(.2, .8, .2, 1), stroke .35s; }
-.blades rect { stroke: none; }
-.blades rect, .blades path { transition: translate .7s cubic-bezier(.2, .8, .2, 1); }
-.ring { fill: none; stroke: currentColor; stroke-width: 2; }
+/* Той самий логотип, що й угорі. Поворот кратний одній пелюстці (360° / 7), тож він завжди стає рівно */
+.blades { fill: currentColor; transition: rotate .7s cubic-bezier(.2, .8, .2, 1), color .2s; }
 @media (hover: hover) and (pointer: fine) {
-  .menu-button:hover .blades { rotate: 30deg; }
-  .menu-button:hover rect { translate: 0 -4px; }
-  .menu-button:hover .blades path { translate: -2.3px -4px; }
+  .menu-button:hover .blades { rotate: 51.43deg; }
 }
-.menu-button .white .blades { stroke: var(--dark); }
 .menu-button[aria-expanded="true"], .menu-button[aria-expanded="true"] .mark { color: var(--ground); text-shadow: none; }
 /* Тло, щоб довгий розділ не просвічував крізь Close */
 .menu-button[aria-expanded="true"] { background: var(--dark); border-radius: 2rem; }
-.menu-button[aria-expanded="true"] .blades { rotate: 60deg; stroke: var(--dark); }
-.menu-button[aria-expanded="true"] rect { translate: 0 -9px; }
-.menu-button[aria-expanded="true"] .blades path { translate: -5.2px -9px; }
+.menu-button[aria-expanded="true"] .blades { rotate: 154.29deg; }
 
 .menu {
   position: fixed; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain;
