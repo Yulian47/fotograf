@@ -63,7 +63,7 @@ viewerImg.addEventListener('touchend', (e) => {
 const menu = document.querySelector('.menu');
 const menuButton = document.querySelector('.menu-button');
 const menuLabel = menuButton.querySelector('span');
-const behindMenu = document.querySelectorAll('.top, .hero, .foot');
+const behindMenu = document.querySelectorAll('.top, .hero');
 let menuOpen = false;
 
 function toggleMenu(open) {
