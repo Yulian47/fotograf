@@ -75,30 +75,26 @@ figcaption {
 .table figure { transition: box-shadow .8s; }
 .table img:not(.color) { transition: opacity .8s; }
 .table.loose figure {
-  --shadow: 0 calc(4px + 26px * var(--depth)) calc(12px + 52px * var(--depth)) rgb(0 0 0 / calc(.06 + .34 * var(--depth)));
-  background: var(--ground); box-shadow: var(--shadow);
+  background: var(--ground);
+  box-shadow: 0 calc(4px + 26px * var(--depth)) calc(12px + 52px * var(--depth)) rgb(0 0 0 / calc(.06 + .34 * var(--depth)));
 }
 .table.loose img:not(.color) { opacity: var(--clear); }
 @media (hover: hover) and (pointer: fine) {
   .table.loose img:not(.color) { filter: blur(calc(max(0, .45 - var(--depth)) * 2.6px)); }
 }
 
-/* Початок: купка лежить у глибині в серпанку, потім фото вилітають до глядача (рух — у script.js) */
+/* Поки скрипт не розставив фото, їх не видно */
 @media (scripting: enabled) {
-  .table:not(.ready) figure { opacity: 0; }
+  .table:not(.ready) figure { visibility: hidden; }
+  .table:not(.ready) * { transition: none !important; }
 }
-.table.intro figure { opacity: 0; transition: opacity .5s; box-shadow: 0 1px 5px rgb(0 0 0 / .22); }
-.table.intro figure.down:not(.copy) { opacity: 1; }
-.table.intro.scatter figure { box-shadow: var(--shadow, none); transition: box-shadow 1.2s .3s; }
-.table.intro img:not(.color) { opacity: .5; filter: none; }
-.table.intro.scatter img:not(.color) { opacity: var(--clear); transition: opacity 1s .2s; }
 
 /* Наведення: фото виростає й набуває кольору, знімок рухається за курсором.
    Поки фото їдуть (.moving), ефект вимкнено, щоб нічого не блимало. */
 @media (hover: hover) and (pointer: fine) {
   .table figure { transition: scale .55s cubic-bezier(.2, .8, .2, 1), box-shadow .45s, transform .55s cubic-bezier(.2, .8, .2, 1), opacity .45s, z-index 0s .3s; }
   .table img { transition: scale .7s cubic-bezier(.2, .8, .2, 1), translate .5s ease-out, opacity .6s; }
-  .table:not(.moving, .dragging, .intro) figure:hover .color { opacity: 1; }
+  .table:not(.moving, .dragging) figure:hover .color { opacity: 1; }
   .table:not(.moving, .dragging) figure:hover { scale: 1.14; transform: translateX(var(--slide, 0)); opacity: 1; z-index: 60; transition-delay: 0s; }
   .table:not(.moving, .dragging) figure:hover img { scale: 1.12; translate: var(--look-x, 0) var(--look-y, 0); }
   .table:not(.moving, .dragging) figure:hover figcaption { opacity: 1; }
