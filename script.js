@@ -254,8 +254,26 @@ function letters(el) {
   return parts;
 }
 
+// У заголовку логотип стоїть посеред слова, тож розбиваємо лише текст довкола нього.
+function titleLetters() {
+  const parts = [];
+  const walk = document.createTreeWalker(topbar.querySelector('h1 > [aria-hidden]'), NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walk.nextNode()) texts.push(walk.currentNode);
+  for (const text of texts) {
+    const spans = [...text.data].map((letter) => {
+      const span = document.createElement('span');
+      span.textContent = letter;
+      return span;
+    });
+    text.replaceWith(...spans);
+    parts.push(...spans);
+  }
+  return parts;
+}
+
 const marks = [
-  iris, ...letters(topbar.querySelector('h1')),
+  iris, ...titleLetters(),
   menuButton.querySelector('svg'),
 ];
 const lasting = marks.length; // далі йдуть літери кнопки меню: вони міняються разом із написом

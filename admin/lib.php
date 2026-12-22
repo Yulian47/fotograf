@@ -8,7 +8,8 @@ function load_content(): ?array
 {
     $file = CONTENT . '/content.json';
     $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
-    return is_array($data) && !empty($data['photos']) ? $data : null;
+    if (!is_array($data) || empty($data['photos'])) return null;
+    return $data + ['title' => $data['name']];
 }
 
 function e(string $text): string
@@ -29,7 +30,20 @@ function render(array $c): string
     foreach ($parts as $name => $part) {
         $html = preg_replace_callback("~<!--$name-->.*?<!--/$name-->~s", fn () => $part, $html);
     }
-    return preg_replace_callback('~<h1>.*?</h1>~s', fn () => '<h1>' . e($c['name']) . '</h1>', $html);
+    return preg_replace_callback('~(<h1[^>]*>).*?</h1>~s', fn ($h1) => $h1[1] . render_title($c['title'], $h1[0]) . '</h1>', $html);
+}
+
+// Логотип стає на місце першої великої O. Якщо її немає — перед написом.
+function render_title(string $title, string $template): string
+{
+    preg_match('~<svg class="iris".*?</svg>~s', $template, $logo);
+    if (preg_match('/^(.*?)(\S*?)O(\S*)(.*)$/su', $title, $t)) {
+        // $t[2] — початок слова з логотипом, $t[3] — його кінець
+        $shown = e($t[1]) . '<span class="logo-word">' . e($t[2]) . $logo[0] . e($t[3]) . '</span>' . e($t[4]);
+    } else {
+        $shown = $logo[0] . ' ' . e($title);
+    }
+    return '<span class="unseen">' . e($title) . '</span><span aria-hidden="true">' . $shown . '</span>';
 }
 
 function render_head(array $c): string

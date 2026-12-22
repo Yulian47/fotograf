@@ -157,7 +157,8 @@ function demo(): array
     $contact = [];
     foreach (CONTACTS as $key => $label) $contact[$key] = ltrim($text("//dt[.='$label']/following-sibling::dd"), '@');
     return [
-        'name' => $text('//h1'), 'description' => $text('//meta[@name="description"]/@content'),
+        'title' => $text('//h1/span[@class="unseen"]'),
+        'name' => explode(',', $text('//title'))[0], 'description' => $text('//meta[@name="description"]/@content'),
         'about' => $text('//section[@id="about"]/p'), 'portrait' => '',
         'prices' => $prices, 'contact' => $contact, 'photos' => $photos,
     ];
@@ -215,9 +216,11 @@ function clean(array $in): array
 
     $name = line($in['name'] ?? '', 80);
     if ($name === '') fail('Enter the name.');
+    $title = line($in['title'] ?? '', 60);
+    if ($title === '') fail('Enter the heading at the top.');
     $portrait = $in['portrait'] ?? '';
     return [
-        'name' => $name, 'description' => line($in['description'] ?? '', 300), 'about' => block($in['about'] ?? ''),
+        'title' => $title, 'name' => $name, 'description' => line($in['description'] ?? '', 300), 'about' => block($in['about'] ?? ''),
         'portrait' => photo_size($portrait) ? $portrait : '',
         'prices' => $prices, 'contact' => $contact, 'photos' => $photos,
     ];
