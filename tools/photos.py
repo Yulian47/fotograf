@@ -15,7 +15,7 @@ from PIL import Image, ImageOps
 
 OUT = Path(__file__).resolve().parent.parent / "images"
 
-FIGURE = """<figure style="--r:{ratio}">
+FIGURE = """<figure data-theme="" style="--r:{ratio}">
   <a href="images/{name}-color-2000.webp"><img src="images/{name}-grey-900.webp" data-color="images/{name}-color-900.webp" width="{w}" height="{h}" alt="DESCRIBE THE PHOTO"></a>
   <figcaption>PLACE</figcaption>
 </figure>"""

@@ -1,4 +1,5 @@
-const figures = [...document.querySelectorAll('.table figure')];
+const photos = [...document.querySelectorAll('.table figure')]; // усі фото
+let figures = photos; // фото обраної теми
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- Перегляд фото ---------- */
@@ -62,7 +63,6 @@ viewerImg.addEventListener('touchend', (e) => {
 const menu = document.querySelector('.menu');
 const menuButton = document.querySelector('.menu-button');
 const menuLabel = menuButton.querySelector('span');
-const menuPhoto = menu.querySelector('.menu-photo');
 const behindMenu = document.querySelectorAll('.top, .hero');
 let menuOpen = false;
 
@@ -74,28 +74,58 @@ function toggleMenu(open) {
   menuButton.setAttribute('aria-expanded', open);
   menuLabel.textContent = open ? 'Close' : 'Menu';
   markMenu();
-  if (open) preview(0);
+  if (open) openPanel('work');
 }
 
-function preview(index) {
-  const { dataset, src } = figures[index].querySelector('img');
-  menuPhoto.src = dataset.color || src;
+const panelButtons = [...menu.querySelectorAll('.menu-list > li > button')];
+
+// Відкритий завжди один розділ.
+function openPanel(id) {
+  for (const button of panelButtons) {
+    const on = button.getAttribute('aria-controls') === id;
+    button.setAttribute('aria-expanded', on);
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !on;
+  }
+}
+for (const button of panelButtons) {
+  button.addEventListener('click', () => openPanel(button.getAttribute('aria-controls')));
 }
 
-figures.forEach((figure, i) => {
+// Work: теми беремо з data-theme у фото. Обкладинка теми — її перше фото, для All — останнє з усіх.
+const ALL = 'All';
+const themeButtons = [ALL, ...new Set(photos.map((f) => f.dataset.theme).filter(Boolean))].map((theme) => {
+  const inTheme = photos.filter((f) => theme === ALL || f.dataset.theme === theme);
+  const { src, dataset } = inTheme.at(theme === ALL ? -1 : 0).querySelector('img');
   const item = document.createElement('li');
-  const link = document.createElement('a');
-  link.href = figure.querySelector('a').href;
-  link.textContent = figure.querySelector('figcaption').textContent;
-  link.addEventListener('pointerenter', () => preview(i));
-  link.addEventListener('focus', () => preview(i));
-  link.addEventListener('click', (e) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    openViewer(i);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('aria-pressed', theme === ALL);
+  for (const [name, file] of [['', src], ['color', dataset.color]]) {
+    if (!file) continue;
+    const cover = new Image();
+    cover.className = name;
+    cover.alt = '';
+    cover.loading = 'lazy';
+    cover.src = file;
+    button.append(cover);
+  }
+  const label = document.createElement('span');
+  label.textContent = theme;
+  const count = document.createElement('small');
+  count.textContent = inTheme.length;
+  label.append(' ', count);
+  button.append(label);
+  button.addEventListener('click', () => {
+    for (const other of themeButtons) other.setAttribute('aria-pressed', other === button);
+    figures = inTheme;
+    deal();
+    layout();
+    toggleMenu(false);
+    menuButton.focus();
   });
-  item.append(link);
-  menu.querySelector('.menu-list').append(item);
+  item.append(button);
+  menu.querySelector('.themes').append(item);
+  return button;
 });
 
 menuButton.hidden = false;
@@ -124,38 +154,61 @@ const topbar = document.querySelector('.top');
 const portrait = matchMedia('(orientation: portrait)');
 const touch = matchMedia('(hover: none), (pointer: coarse)'); // деякі телефони заявляють, що мають hover
 
-// Копії потрібні, щоб ряди були довшими за екран і повторювалися без кінця.
-const copies = Math.max(2, Math.ceil(28 / figures.length));
+const mix = (a, b, t) => a + (b - a) * t;
+
 const cards = [];
-for (let n = 0; n < copies; n++) {
-  figures.forEach((figure, i) => {
+let looseCount = 0; // скільки карток беруть участь у хаотичній розкладці, решта — лише в рядах
+
+// Роздає картки для обраних фото. Копії потрібні, щоб ряди були довшими за екран
+// і повторювалися без кінця, а в малій темі — ще й щоб екран не порожнів.
+function deal() {
+  for (const { el, figure } of cards) if (el !== figure) el.remove();
+  cards.length = 0;
+  for (const photo of photos) photo.hidden = !figures.includes(photo);
+
+  const count = figures.length;
+  looseCount = count < 5 ? count * Math.ceil(5 / count) : count;
+  const laps = Math.max(2, Math.ceil(28 / count));
+  for (let i = 0; i < count * laps; i++) {
+    const lap = Math.floor(i / count);
+    const figure = figures[(i + lap) % count]; // зсув на кожному колі, щоб у ряду не повторювалося те саме фото
     let el = figure;
-    if (n > 0) {
+    if (lap > 0) {
       el = figure.cloneNode(true);
+      el.classList.remove('lit');
       el.setAttribute('aria-hidden', 'true');
       el.querySelector('a').tabIndex = -1;
       table.append(el);
     }
     const k = Math.floor(i / 2);
     const r = i % 2;
-    cards.push({
+    const depth = (0.5 + i * 0.6494) % 1; // 0 — далеко, 1 — близько
+    const card = {
       el, figure,
       ratio: Number(figure.style.getPropertyValue('--r')) || 1.5,
       size: 0.8 + Math.abs(Math.sin((k + 1) * 12.99 + r * 4.1)) * 0.2, // трохи різна висота в ряду
       shift: (k * 0.62 + r * 0.3) % 1, // місце по вертикалі у вільному просторі ряду
       inRow: null, loose: null, // розмір і місце в кожному з двох станів
-      depth: (0.5 + i * 0.6494) % 1, // 0 — далеко, 1 — близько
-    });
-  });
-}
+      depth: looseCount < 8 ? mix(0.35, 1, depth) : depth, // мало фото — тримаємо їх ближче
+    };
+    card.clear = mix(HAZE, 1, Math.min(card.depth / 0.75, 1)); // далекі фото світліші, ніби в серпанку
+    el.style.setProperty('--z', Math.round(card.depth * 50));
+    el.style.setProperty('--depth', card.depth.toFixed(3));
+    el.style.setProperty('--clear', card.clear.toFixed(3));
+    cards.push(card);
+  }
+  position = 0;
+  target = 0;
+  drag = null;
+  light(null);
 
-const mix = (a, b, t) => a + (b - a) * t;
-
-for (const c of cards) {
-  c.clear = mix(HAZE, 1, Math.min(c.depth / 0.75, 1)); // далекі фото світліші, ніби в серпанку
-  c.el.style.setProperty('--z', Math.round(c.depth * 50));
-  c.el.style.setProperty('--depth', c.depth.toFixed(3));
-  c.el.style.setProperty('--clear', c.clear.toFixed(3));
+  // Щойно фото завантажилося, читаємо його яскравість для tint(). Кольорові версії
+  // вантажимо після чорно-білих, щоб не затримували перший показ.
+  const dealt = [...cards];
+  Promise.all(dealt.map((c) => c.el.querySelector('img').decode().then(() => {
+    readLight(c);
+    tint();
+  }, () => {}))).then(() => dealt.forEach((c) => addColor(c.el)));
 }
 
 let position = 0; // скільки прогорнуто
@@ -203,13 +256,16 @@ let markBoxes = []; // місця літер на екрані, оновлює l
 const LIGHTMAP = 32; // сторона зменшеної копії фото, з якої беремо яскравість
 const GROUND = 240; // яскравість тла сторінки
 
+const lights = new Map(); // фото → яскравість його клітинок
+
 function readLight(card) {
+  if (lights.has(card.figure)) return;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = LIGHTMAP;
   const pen = canvas.getContext('2d', { willReadFrequently: true });
   pen.drawImage(card.el.querySelector('img'), 0, 0, LIGHTMAP, LIGHTMAP);
   const { data } = pen.getImageData(0, 0, LIGHTMAP, LIGHTMAP);
-  card.light = Array.from({ length: LIGHTMAP ** 2 }, (_, i) => data[i * 4]);
+  lights.set(card.figure, Array.from({ length: LIGHTMAP ** 2 }, (_, i) => data[i * 4]));
 }
 
 function markMenu() {
@@ -235,7 +291,7 @@ function tint() {
   const footTop = table.clientHeight - topbar.offsetHeight; // кнопка меню така ж заввишки, як топбар
   const near = [];
   for (const card of cards) {
-    if (!card.light) continue;
+    if (!lights.has(card.figure)) continue;
     const r = card.el.getBoundingClientRect();
     const underTop = r.top < topbar.offsetHeight && r.bottom > 0;
     const underFoot = r.bottom > footTop && r.top < table.clientHeight;
@@ -249,7 +305,7 @@ function tint() {
     const over = card.el === hovered;
     const zoom = over ? 1.12 : 1; // наведений знімок ще й збільшено всередині рамки
     const cell = (from, size) => Math.floor(((from / size - 0.5) / zoom + 0.5) * LIGHTMAP);
-    let value = card.light[cell(y - r.top, r.height) * LIGHTMAP + cell(x - r.left, r.width)];
+    let value = lights.get(card.figure)[cell(y - r.top, r.height) * LIGHTMAP + cell(x - r.left, r.width)];
     if (over) return value * (1 - 0.72 * Math.max(1 - (r.bottom - y) / 125, 0)); // затемнення під підписом
     if (vertical && card.el !== lit) value = mix(GROUND, value, card.clear); // серпанок
     return value;
@@ -314,8 +370,9 @@ function layout() {
   const phone = vw < 700;
   const unit = Math.sqrt(vw * vh);
   const [small, large] = phone ? [0.22, 0.46] : [0.15, 0.36];
+  const few = looseCount < 8;
   const sizes = cards.map((c) => {
-    const w = Math.min(mix(small, large, c.depth) * unit * Math.sqrt(c.ratio), vw * 0.84);
+    const w = Math.min(mix(small, large, c.depth) * unit * Math.sqrt(c.ratio) * (few ? 1.35 : 1), vw * 0.84);
     return { w, h: w / c.ratio };
   });
   // Довжина кола кожного фото пропорційна його швидкості, тому всі повертаються через однаковий
@@ -323,16 +380,17 @@ function layout() {
   // Де фото стоїть по ширині: 0 — біля лівого краю, 1 — біля правого. Розтягнуто, щоб крайніх було більше.
   const across = (i) => Math.min(Math.max(((0.02 + i * 0.7321) % 1) * 1.24 - 0.12, 0), 1);
   const speeds = cards.map((c) => mix(SLOWEST, FASTEST, c.depth));
-  const round = Math.max(vh * (phone ? 3.3 : 2.5), ...sizes.map(({ h }, i) => (vh + h + 200) / speeds[i]));
+  const round = Math.max(vh * (phone ? 3.3 : 2.5) * (few ? 0.62 : 1), ...sizes.map(({ h }, i) => (vh + h + 200) / speeds[i]));
   cards.forEach((c, i) => {
     const { w, h } = sizes[i];
-    c.loose = i < figures.length
+    const phase = few ? (0.4 + i / looseCount) % 1 : (0.05 + i * 0.618) % 1;
+    c.loose = i < looseCount
       ? {
         w, h, side: mix(-BLEED * w, vw - (1 - BLEED) * w, across(i)),
-        start: (vh - h) / 2 + ((0.05 + i * 0.618) % 1) * round * speeds[i],
+        start: (vh - h) / 2 + phase * round * speeds[i],
         line: { direction: -speeds[i], length: round * speeds[i], max: h + 100 },
       }
-      // Копії потрібні лише рядам, тут вони чекають над екраном.
+      // Решта карток потрібна лише рядам, тут вони чекають над екраном.
       : { w, h, side: (vw - w) / 2, start: -h - 200, line: { direction: 0, length: 1e6, max: 1e4 } };
   });
 
@@ -477,21 +535,13 @@ table.addEventListener('dragstart', (e) => e.preventDefault());
 // або, на телефоні, під пальцем.
 function addColor(el) {
   const grey = el.querySelector('img');
-  if (!grey.dataset.color) return;
+  if (!grey.dataset.color || el.querySelector('.color')) return;
   const color = new Image();
   color.className = 'color';
   color.alt = '';
   color.src = grey.dataset.color;
   color.decode().then(() => grey.after(color), () => {});
 }
-
-// Щойно фото завантажилося, читаємо його яскравість для tint(). Кольорові версії
-// вантажимо після чорно-білих, щоб не затримували перший показ.
-const loaded = cards.map((c) => c.el.querySelector('img').decode().then(() => {
-  readLight(c);
-  tint();
-}, () => {}));
-Promise.all(loaded).then(() => cards.forEach((c) => addColor(c.el)));
 
 table.addEventListener('pointermove', (e) => {
   const figure = e.pointerType === 'mouse' && !drag && e.target.closest('figure');
@@ -530,6 +580,7 @@ portrait.addEventListener('change', () => {
   if (touch.matches) setVertical(uprightByDefault());
 });
 
+deal();
 layout();
 new ResizeObserver(layout).observe(table);
 table.getBoundingClientRect(); // розкладка застосовується одразу, без переходів
