@@ -93,8 +93,8 @@ const HAZE = 0.5; // виразність найдальшого фото: 1 —
 const BLEED = 0.45; // яка частина фото може ховатися за лівим чи правим краєм екрана
 const MORPH_MS = 900;
 const DRIFT = 26; // px за секунду: так фото пливуть самі, коли ніхто нічого не робить
-const DRIFT_AFTER = 2500; // через скільки мс спокою починають
-const DRIFT_AFTER_LOOK = 8000; // те саме, коли курсор стоїть на фото: його, мабуть, роздивляються
+const DRIFT_AFTER = 1500; // через скільки мс спокою починають
+const DRIFT_AFTER_LOOK = 8000; // те саме, коли на фото навели курсор: його, мабуть, роздивляються
 
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
@@ -384,7 +384,7 @@ function step(now) {
   lastTime = now;
   position += (target - position) * (1 - Math.exp(-dt / 130));
   if (Math.abs(target - position) < 0.3) position = target;
-  driftSpeed += ((drifting ? DRIFT * driftWay : 0) - driftSpeed) * (1 - Math.exp(-dt / 500));
+  driftSpeed += ((drifting ? DRIFT * driftWay : 0) - driftSpeed) * (1 - Math.exp(-dt / (drifting ? 500 : 250)));
   if (!drifting && Math.abs(driftSpeed) < 1) driftSpeed = 0;
   position += (driftSpeed * dt) / 1000;
   target += (driftSpeed * dt) / 1000;
@@ -428,7 +428,7 @@ function rest(stopNow = false) {
     if (reducedMotion.matches || viewer.open || drag || table.querySelector(':focus-visible')) return rest();
     drifting = true;
     run();
-  }, !touch.matches && table.querySelector('figure:hover') ? DRIFT_AFTER_LOOK : DRIFT_AFTER);
+  }, cursor && !touch.matches && table.querySelector('figure:hover') ? DRIFT_AFTER_LOOK : DRIFT_AFTER);
 }
 for (const type of ['wheel', 'keydown', 'pointerdown', 'pointerup', 'pointercancel', 'focusin']) {
   window.addEventListener(type, () => rest(true), { capture: true, passive: true });
@@ -436,8 +436,9 @@ for (const type of ['wheel', 'keydown', 'pointerdown', 'pointerup', 'pointercanc
 window.addEventListener('pointermove', (e) => {
   // Коли фото проїжджає під нерухомим курсором, браузер теж може повідомити про рух.
   const now = `${e.clientX} ${e.clientY}`;
-  if (now !== cursor) rest();
+  if (now === cursor) return;
   cursor = now;
+  rest();
 }, { passive: true });
 viewer.addEventListener('close', () => rest(true));
 

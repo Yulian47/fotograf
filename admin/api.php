@@ -164,7 +164,7 @@ function demo(): array
     [, $detail] = $open('contact');
     $contact = [];
     // Контакт із позначкою (example) чужий, тож в адмінці поле порожнє, доки не впишуть справжній
-    foreach (CONTACTS as $key => $label) $contact[$key] = preg_replace('~^@|^.*\(example\)$~', '', $detail("//dt[.='$label']/following-sibling::dd"));
+    foreach (CONTACTS as $key => $label) $contact[$key] = preg_replace('~^.*\(example\)$|^@~', '', $detail("//dt[.='$label']/following-sibling::dd"));
     return [
         'title' => $text('//h1/span[@class="unseen"]'),
         'rights' => preg_replace('~^© \d+ |\. All rights reserved\.$~u', '', $text('//p[@class="rights"]')),
