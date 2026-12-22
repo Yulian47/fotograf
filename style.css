@@ -62,7 +62,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mark.white { color: #fff; text-shadow: 0 0 5px rgb(0 0 0 / .7), 0 0 10px rgb(0 0 0 / .5); }
 svg.mark { filter: drop-shadow(0 0 3px var(--ground)); }
 svg.mark.white { filter: drop-shadow(0 0 3px rgb(0 0 0 / .6)); }
-.menu-button[aria-expanded="true"] svg { filter: none; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Полотно */
@@ -130,11 +129,11 @@ figcaption:empty { display: none; }
   figcaption { opacity: 1; }
 }
 
-/* Меню: діафрагма в куті, екран відкривається колом із неї */
+/* Меню: діафрагма в куті. На головній веде на work.html, на сторінках закриває їх */
 .menu-button {
   position: fixed; right: calc(var(--edge) - 8px); bottom: 5px; z-index: 6;
   display: flex; align-items: center; gap: 10px; min-height: 3rem; padding: 0 8px; border: 0; background: none;
-  font: 400 1.25rem/1.5 var(--head); letter-spacing: -.01em; transition: color .35s;
+  font: 400 1.25rem/1.5 var(--head); letter-spacing: -.01em; text-decoration: none;
 }
 .menu-button svg { width: 2.25rem; height: 2.25rem; flex: none; }
 /* Той самий логотип, що й угорі. Поворот кратний одній пелюстці (360° / 7), тож він завжди стає рівно */
@@ -142,45 +141,36 @@ figcaption:empty { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .menu-button:hover .blades { rotate: 51.43deg; }
 }
-.menu-button[aria-expanded="true"], .menu-button[aria-expanded="true"] .mark { color: var(--ground); text-shadow: none; }
-/* Тло, щоб довгий розділ не просвічував крізь Close */
-.menu-button[aria-expanded="true"] { background: var(--dark); border-radius: 2rem; }
-.menu-button[aria-expanded="true"] .blades { rotate: 154.29deg; }
 
+/* Сторінки Work, About, Prices, Contact: темні, угорі чотири слова, під поточним чи праворуч від нього — вміст */
+.page { background: var(--dark); color: var(--ground); }
 .menu {
-  position: fixed; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain;
+  position: relative; height: 100vh; height: 100svh;
   --half: calc(50% + 2.5vw); --foot: 4rem;
   display: grid; align-items: center; padding: clamp(24px, 5vh, 56px) var(--half) var(--foot) var(--edge);
-  background: var(--dark); color: var(--ground);
-  clip-path: circle(0 at calc(100% - var(--edge) - 1.125rem) calc(100% - 1.8rem)); visibility: hidden;
-  transition: clip-path .75s cubic-bezier(.7, 0, .2, 1), visibility 0s .75s;
 }
-.menu.open { clip-path: circle(150vmax at calc(100% - var(--edge) - 1.125rem) calc(100% - 1.8rem)); visibility: visible; transition-delay: 0s; }
 .menu ul, .menu dl { margin: 0; padding: 0; list-style: none; }
 .menu h2 { margin: 0; font: inherit; font-weight: 500; }
-.menu button { border: 0; background: none; text-align: left; }
-.menu-list > li > button {
-  padding: 0; font: 400 clamp(2.5rem, min(7.5vw, 14vh), 7rem)/1.15 var(--head); letter-spacing: -.03em;
+.word {
+  display: inline-block; font: 400 clamp(2.5rem, min(7.5vw, 14vh), 7rem)/1.15 var(--head); letter-spacing: -.03em; text-decoration: none;
   opacity: .45; transition: opacity .3s, translate .4s cubic-bezier(.2, .8, .2, 1);
 }
-.menu-list > li > button[aria-expanded="true"] { opacity: 1; }
-/* Рядок про права видно й у меню: коли коло дійшло до лівого краю, він лягає поверх, а довгий розділ ховається під ним */
-.menu.open ~ .foot { z-index: 6; width: 100%; max-width: none; padding-right: 9rem; background: var(--dark); transition: z-index 0s .5s, background 0s .5s; }
-.menu.open ~ .foot .mark { color: var(--ground); text-shadow: none; transition: color 0s .5s; }
+.word[aria-current] { opacity: 1; }
+/* Рядок про права й Close завжди внизу, довгий вміст ховається під ними */
+.page .foot { z-index: 5; width: 100%; max-width: none; padding-right: 9rem; background: var(--dark); }
 /* Розділ стоїть праворуч від слів, на вузькому екрані — під своїм словом */
 .panel {
   position: absolute; inset: clamp(24px, 5vh, 56px) var(--edge) var(--foot) var(--half); overflow-y: auto; overscroll-behavior: contain;
-  align-content: safe center; gap: 24px; font-size: 1.25rem; line-height: 1.45;
+  display: grid; align-content: safe center; gap: 24px; font-size: 1.25rem; line-height: 1.45;
 }
-.panel:not([hidden]) { display: grid; }
 .panel p { margin: 0; max-width: 34em; }
 .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; padding: 4px !important; }
-.themes button { position: relative; width: 100%; padding: 0; }
-.themes img { width: 100%; aspect-ratio: 3 / 2; max-height: 32vh; object-fit: cover; border-radius: var(--radius); }
+.themes a { position: relative; display: block; text-decoration: none; }
+.themes img { width: 100%; height: auto; aspect-ratio: 3 / 2; max-height: 32vh; object-fit: cover; border-radius: var(--radius); }
 .themes .color { position: absolute; inset: 0 0 auto; opacity: 0; transition: opacity .4s; }
-.themes button[aria-pressed="true"] .color { opacity: 1; }
+.themes a[aria-current] .color { opacity: 1; }
 .themes span { display: block; margin-top: 8px; font-weight: 500; }
-.themes button[aria-pressed="true"] span { text-decoration: underline; text-underline-offset: 5px; }
+.themes a[aria-current] span { text-decoration: underline; text-underline-offset: 5px; }
 .themes small { font: inherit; font-weight: 400; opacity: .65; }
 .portrait { justify-self: start; width: auto; height: min(18.75rem, 44svh); aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
 div.portrait { display: grid; place-items: center; background: #333; }
@@ -193,12 +183,12 @@ div.portrait { display: grid; place-items: center; background: #333; }
 .contacts small { font-size: 1rem; color: #c4c4c4; }
 .contacts a { text-decoration: none; transition: opacity .3s; }
 @media (hover: hover) and (pointer: fine) {
-  .menu-list > li > button:hover { opacity: 1; translate: 14px 0; }
-  .themes button:hover .color { opacity: 1; }
+  .word:hover { opacity: 1; translate: 14px 0; }
+  .themes a:hover .color { opacity: 1; }
   .contacts a:hover { opacity: .65; }
 }
 @media (max-width: 560px), (max-width: 760px) and (orientation: portrait) {
-  .menu { --half: var(--edge); align-items: start; }
+  .menu { --half: var(--edge); align-items: start; height: auto; min-height: 100svh; }
   .panel { position: static; overflow: visible; padding: 14px 0 28px; font-size: 1.125rem; }
 }
 
@@ -221,11 +211,17 @@ div.portrait { display: grid; place-items: center; background: #333; }
   * { transition: none !important; }
 }
 
-/* Без JavaScript меню стоїть під фото одразу розгорнутим, а кнопка й теми не потрібні */
-@media (scripting: none) {
-  .menu-button, .menu-list > li:first-child { display: none; }
-  .foot { position: static; }
-  .menu { position: static; clip-path: none; visibility: visible; padding: 40px var(--edge); }
-  .menu-list > li > button { color: inherit; pointer-events: none; }
-  .panel, .panel[hidden] { display: grid; position: static; overflow: visible; padding: 14px 0 40px; }
+/* Переходи між сторінками: меню відкривається колом із діафрагми, так само й закривається. Вид переходу вибирає page.js */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+::view-transition-group(root) { animation-duration: .3s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; }
+:root { --lens: calc(100% - var(--edge) - 1.125rem) calc(100% - 1.8rem); }
+html:active-view-transition-type(open)::view-transition-old(root),
+html:active-view-transition-type(close)::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html:active-view-transition-type(open)::view-transition-new(root) { animation: lens .75s cubic-bezier(.7, 0, .2, 1); mix-blend-mode: normal; }
+html:active-view-transition-type(close)::view-transition-old(root) { z-index: 1; animation: lens .75s cubic-bezier(.7, 0, .2, 1) reverse both; mix-blend-mode: normal; }
+@keyframes lens {
+  from { clip-path: circle(0 at var(--lens)); }
+  to { clip-path: circle(150vmax at var(--lens)); }
 }

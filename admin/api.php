@@ -135,13 +135,16 @@ function prepare_folder(): void
 
 /* ---------- Вміст ---------- */
 
-// Поки замовник нічого не зберіг, починаємо з демо, що лежить в index.html.
+// Поки замовник нічого не зберіг, починаємо з демо, що лежить у шаблонах сторінок.
 function demo(): array
 {
-    $page = new DOMDocument();
-    @$page->loadHTML('<?xml encoding="UTF-8">' . file_get_contents(ROOT . '/index.html'));
-    $x = new DOMXPath($page);
-    $text = fn (string $path, ?DOMNode $in = null) => trim((string) $x->evaluate("string($path)", $in));
+    $open = function (string $name): array {
+        $page = new DOMDocument();
+        @$page->loadHTML('<?xml encoding="UTF-8">' . file_get_contents(ROOT . "/$name.html"));
+        $x = new DOMXPath($page);
+        return [$x, fn (string $path, ?DOMNode $in = null) => trim((string) $x->evaluate("string($path)", $in))];
+    };
+    [$x, $text] = $open('index');
     $photos = [];
     foreach ($x->query('//figure') as $f) {
         $photos[] = [
@@ -150,19 +153,21 @@ function demo(): array
             'w' => (int) $text('.//img/@width', $f), 'h' => (int) $text('.//img/@height', $f),
         ];
     }
+    [$onPrices, $price] = $open('prices');
     $prices = [];
-    foreach ($x->query('//ul[@class="prices"]/li') as $li) {
-        $prices[] = ['title' => $text('h2', $li), 'price' => $text('p[1]', $li), 'text' => $text('p[2]', $li)];
+    foreach ($onPrices->query('//ul[@class="prices"]/li') as $li) {
+        $prices[] = ['title' => $price('h2', $li), 'price' => $price('p[1]', $li), 'text' => $price('p[2]', $li)];
     }
+    [, $detail] = $open('contact');
     $contact = [];
     // Контакт із позначкою (example) чужий, тож в адмінці поле порожнє, доки не впишуть справжній
-    foreach (CONTACTS as $key => $label) $contact[$key] = preg_replace('~^@|^.*\(example\)$~', '', $text("//dt[.='$label']/following-sibling::dd"));
+    foreach (CONTACTS as $key => $label) $contact[$key] = preg_replace('~^@|^.*\(example\)$~', '', $detail("//dt[.='$label']/following-sibling::dd"));
     return [
         'title' => $text('//h1/span[@class="unseen"]'),
         'rights' => preg_replace('~^© \d+ |\. All rights reserved\.$~u', '', $text('//p[@class="rights"]')),
         'place' => $text('//p[@class="place"]'),
         'name' => explode(',', $text('//title'))[0], 'description' => $text('//meta[@name="description"]/@content'),
-        'about' => $text('//section[@id="about"]/p'), 'portrait' => '',
+        'about' => $open('about')[1]('//section[@id="about"]/p'), 'portrait' => '',
         'prices' => $prices, 'contact' => $contact, 'photos' => $photos,
     ];
 }

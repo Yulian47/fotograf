@@ -16,8 +16,9 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=24">
-  <script src="script.js?v=24" defer></script>
+  <link rel="stylesheet" href="style.css?v=25">
+  <script src="page.js?v=25"></script>
+  <script src="script.js?v=25" defer></script>
 </head>
 <body>
   <header class="top">
@@ -27,7 +28,7 @@
   </header>
 
   <main class="hero">
-    <!-- Щоб додати фото, скопіюйте один блок <figure>. data-theme — тема в меню Work, --r — ширина фото, поділена на висоту. -->
+    <!-- Щоб додати фото, скопіюйте один блок <figure>. data-theme — тема на сторінці work.html, --r — ширина фото, поділена на висоту. -->
     <div class="table">
       <!--photos-->
         <figure data-theme="City" style="--r:0.800">
@@ -90,70 +91,14 @@
     </div>
   </main>
 
-  <!-- Усе в квадратних дужках, нулі та контакти нижче — заглушки, їх треба замінити. -->
-  <nav class="menu" id="menu" aria-label="Menu">
-    <ul class="menu-list">
-      <li>
-        <button type="button" aria-expanded="false" aria-controls="work">Work</button>
-        <section class="panel" id="work" aria-label="Work" hidden>
-          <!-- Теми script.js складає з data-theme у фото вище -->
-          <ul class="themes"></ul>
-        </section>
-      </li>
-      <!--about-->
-      <li>
-        <button type="button" aria-expanded="false" aria-controls="about">About</button>
-        <section class="panel" id="about" aria-label="About" hidden>
-          <!-- Замінити на <img class="portrait" src="images/portrait.webp" width="480" height="600" alt="..."> -->
-          <div class="portrait">[Portrait]</div>
-          <p>[Your name] is a photographer based in [city]. [One sentence on what you photograph.] [One sentence on how you work.] [Languages, travel, availability.]</p>
-        </section>
-      </li>
-      <!--/about-->
-      <!--prices-->
-      <li>
-        <button type="button" aria-expanded="false" aria-controls="prices">Prices</button>
-        <section class="panel" id="prices" aria-label="Prices" hidden>
-          <ul class="prices">
-            <li>
-              <h2>Portraits</h2><p class="price">from 0,000 NOK</p>
-              <p>[Hours] on location, [number] edited photos. Ready in [0] days.</p>
-            </li>
-            <li>
-              <h2>Architecture and interiors</h2><p class="price">from 0,000 NOK</p>
-              <p>[Hours] on location, [number] edited photos. Ready in [0] days.</p>
-            </li>
-            <li>
-              <h2>Events</h2><p class="price">from 0,000 NOK</p>
-              <p>[Hours] on location, [number] edited photos. Ready in [0] days.</p>
-            </li>
-          </ul>
-        </section>
-      </li>
-      <!--/prices-->
-      <!--contact-->
-      <li>
-        <button type="button" aria-expanded="false" aria-controls="contact">Contact</button>
-        <section class="panel" id="contact" aria-label="Contact" hidden>
-          <dl class="contacts">
-            <div><dt>Email</dt><dd>post@fotograf.no <small>(example)</small></dd></div>
-            <div><dt>Phone</dt><dd><a href="tel:+4700000000">+47 00 00 00 00</a></dd></div>
-            <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/fotografoslo/">@fotografoslo</a></dd></div>
-            <div><dt>Based in</dt><dd>Oslo, Norway</dd></div>
-          </dl>
-        </section>
-      </li>
-      <!--/contact-->
-    </ul>
-  </nav>
   <footer class="foot">
     <p class="rights">© 2026 Filigrana Digital. All rights reserved.</p>
   </footer>
 
-  <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu" hidden>
+  <a class="menu-button" href="work.html">
     <span>Menu</span>
     <svg class="blades" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo"/></svg>
-  </button>
+  </a>
 
   <dialog class="viewer" aria-label="Photo viewer">
     <img alt="">

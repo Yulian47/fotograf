@@ -2,6 +2,7 @@
 // Спільне для сторінки й адмінки: де лежить вміст і як він стає HTML.
 const ROOT = __DIR__ . '/..';
 const CONTENT = ROOT . '/content'; // усе, що змінює замовник; код сюди нічого не постачає
+const PAGES = ['index', 'work', 'about', 'prices', 'contact'];
 const CONTACTS = ['email' => 'Email', 'phone' => 'Phone', 'instagram' => 'Instagram', 'city' => 'Based in'];
 
 function load_content(): ?array
@@ -17,21 +18,33 @@ function e(string $text): string
     return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function render(array $c): string
+// Готова сторінка або '', якщо її розділ порожній.
+function render(array $c, string $page): string
 {
-    $parts = [
-        'head' => render_head($c),
-        'photos' => implode("\n", array_map('render_photo', $c['photos'])),
+    $sections = [
+        'work' => render_themes($c['photos']),
         'about' => render_about($c),
         'prices' => render_prices($c['prices']),
         'contact' => render_contact($c['contact']),
     ];
-    $html = file_get_contents(ROOT . '/index.html');
+    if (($sections[$page] ?? 'home') === '') return '';
+    $parts = ['head' => render_head($c, $page), 'photos' => implode("\n", array_map('render_photo', $c['photos']))];
+    foreach ($sections as $id => $inside) {
+        $label = ucfirst($id);
+        $parts[$id] = match (true) {
+            $inside === '' => '', // порожній розділ у меню не потрапляє
+            $id === $page => "<li><h1><a class=\"word\" href=\"$id.html\" aria-current=\"page\">$label</a></h1>"
+                . "<section class=\"panel\" id=\"$id\" aria-label=\"$label\">$inside</section></li>",
+            default => "<li><a class=\"word\" href=\"$id.html\">$label</a></li>",
+        };
+    }
+    $html = file_get_contents(ROOT . "/$page.html");
     foreach ($parts as $name => $part) {
         $html = preg_replace_callback("~<!--$name-->.*?<!--/$name-->~s", fn () => $part, $html);
     }
     $html = preg_replace_callback('~<p class="place">.*?</p>~s', fn () => $c['place'] === '' ? '' : '<p class="place">' . e($c['place']) . '</p>', $html);
     $html = preg_replace_callback('~(<p class="rights">© \d+ ).*?(\. All)~su', fn ($r) => $r[1] . e($c['rights']) . $r[2], $html);
+    if ($page !== 'index') return $html;
     return preg_replace_callback('~(<h1[^>]*>).*?</h1>~s', fn ($h1) => $h1[1] . render_title($c['title'], $h1[0]) . '</h1>', $html);
 }
 
@@ -48,10 +61,12 @@ function render_title(string $title, string $template): string
     return '<span class="unseen">' . e($title) . '</span><span aria-hidden="true">' . $shown . '</span>';
 }
 
-function render_head(array $c): string
+function render_head(array $c, string $page): string
 {
-    $title = e($c['name'] . ', Photographer');
+    $home = $page === 'index';
+    $title = e(($home ? '' : ucfirst($page) . ' | ') . $c['name'] . ', Photographer');
     $about = e($c['description']);
+    $color = $home ? '#f1f1f1' : '#141414';
     $image = is_file(CONTENT . '/og.jpg') ? 'content/og.jpg?' . filemtime(CONTENT . '/og.jpg') : 'images/og-grey.jpg';
     $host = preg_replace('/[^\w.:-]/', '', $_SERVER['HTTP_HOST'] ?? '');
     $folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
@@ -59,7 +74,7 @@ function render_head(array $c): string
     return <<<HTML
     <title>$title</title>
       <meta name="description" content="$about">
-      <meta name="theme-color" content="#f1f1f1">
+      <meta name="theme-color" content="$color">
       <meta property="og:type" content="website">
       <meta property="og:title" content="$title">
       <meta property="og:description" content="$about">
@@ -83,17 +98,21 @@ function render_photo(array $p): string
     HTML;
 }
 
-// Порожній розділ у меню не потрапляє.
-function render_panel(string $id, string $label, string $inside): string
+// Обкладинка теми — її перше фото, для All — останнє з усіх.
+function render_themes(array $photos): string
 {
-    return $inside === '' ? '' : <<<HTML
-    <li>
-            <button type="button" aria-expanded="false" aria-controls="$id">$label</button>
-            <section class="panel" id="$id" aria-label="$label" hidden>
-              $inside
-            </section>
-          </li>
-    HTML;
+    $themes = ['All' => $photos];
+    foreach ($photos as $p) if ($p['theme'] !== '') $themes[$p['theme']][] = $p;
+    $items = '';
+    foreach ($themes as $theme => $in) {
+        $cover = $theme === 'All' ? end($in) : $in[0];
+        $src = e($cover['src']);
+        $size = 'width="' . (int) $cover['w'] . '" height="' . (int) $cover['h'] . '"';
+        $items .= '<li><a href="./#' . rawurlencode((string) $theme) . "\"><img src=\"$src-grey-900.webp\" $size alt=\"\">"
+            . "<img class=\"color\" src=\"$src-color-900.webp\" $size alt=\"\" loading=\"lazy\">"
+            . '<span>' . e((string) $theme) . ' <small>' . count($in) . '</small></span></a></li>';
+    }
+    return "<ul class=\"themes\">$items</ul>";
 }
 
 function render_about(array $c): string
@@ -105,7 +124,7 @@ function render_about(array $c): string
     foreach (preg_split('/\R+/', $c['about'], -1, PREG_SPLIT_NO_EMPTY) as $paragraph) {
         $inside .= '<p>' . e($paragraph) . '</p>';
     }
-    return render_panel('about', 'About', $inside);
+    return $inside;
 }
 
 function render_prices(array $prices): string
@@ -114,7 +133,7 @@ function render_prices(array $prices): string
     foreach ($prices as $p) {
         $rows .= '<li><h2>' . e($p['title']) . '</h2><p class="price">' . e($p['price']) . '</p><p>' . e($p['text']) . '</p></li>';
     }
-    return render_panel('prices', 'Prices', $rows === '' ? '' : "<ul class=\"prices\">$rows</ul>");
+    return $rows === '' ? '' : "<ul class=\"prices\">$rows</ul>";
 }
 
 function render_contact(array $contact): string
@@ -132,5 +151,5 @@ function render_contact(array $contact): string
         $shown = e($key === 'instagram' ? "@$text" : $text);
         $rows .= "<div><dt>$label</dt><dd>" . ($link ? '<a href="' . e($link) . "\">$shown</a>" : $shown) . '</dd></div>';
     }
-    return render_panel('contact', 'Contact', $rows === '' ? '' : "<dl class=\"contacts\">$rows</dl>");
+    return $rows === '' ? '' : "<dl class=\"contacts\">$rows</dl>";
 }

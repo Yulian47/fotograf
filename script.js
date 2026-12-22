@@ -58,90 +58,28 @@ viewerImg.addEventListener('touchend', (e) => {
   if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
 });
 
-/* ---------- Меню ---------- */
+/* ---------- Теми ---------- */
 
-const menu = document.querySelector('.menu');
-const menuButton = document.querySelector('.menu-button');
-const menuLabel = menuButton.querySelector('span');
-const behindMenu = document.querySelectorAll('.top, .hero');
-let menuOpen = false;
-
-function toggleMenu(open) {
-  menuOpen = open;
-  menu.classList.toggle('open', open);
-  menu.inert = !open;
-  behindMenu.forEach((el) => { el.inert = open; });
-  menuButton.setAttribute('aria-expanded', open);
-  menuLabel.textContent = open ? 'Close' : 'Menu';
-  markMenu();
-  if (open) {
-    openPanel('work');
-    menu.scrollTop = 0;
-  }
-}
-
-const panelButtons = [...menu.querySelectorAll('.menu-list > li > button')];
-
-// Відкритий завжди один розділ.
-function openPanel(id) {
-  for (const button of panelButtons) {
-    const on = button.getAttribute('aria-controls') === id;
-    button.setAttribute('aria-expanded', on);
-    document.getElementById(button.getAttribute('aria-controls')).hidden = !on;
-  }
-}
-for (const button of panelButtons) {
-  button.addEventListener('click', () => {
-    openPanel(button.getAttribute('aria-controls'));
-    button.scrollIntoView({ block: 'nearest' }); // на телефоні попередній розділ згортається й зсуває слова
-  });
-}
-
-// Work: теми беремо з data-theme у фото. Обкладинка теми — її перше фото, для All — останнє з усіх.
 const ALL = 'All';
-const themeButtons = [ALL, ...new Set(photos.map((f) => f.dataset.theme).filter(Boolean))].map((theme) => {
-  const inTheme = photos.filter((f) => theme === ALL || f.dataset.theme === theme);
-  const { src, dataset } = inTheme.at(theme === ALL ? -1 : 0).querySelector('img');
-  const item = document.createElement('li');
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.setAttribute('aria-pressed', theme === ALL);
-  for (const [name, file] of [['', src], ['color', dataset.color]]) {
-    if (!file) continue;
-    const cover = new Image();
-    cover.className = name;
-    cover.alt = '';
-    cover.loading = 'lazy';
-    cover.src = file;
-    button.append(cover);
-  }
-  const label = document.createElement('span');
-  label.textContent = theme;
-  const count = document.createElement('small');
-  count.textContent = inTheme.length;
-  label.append(' ', count);
-  button.append(label);
-  button.addEventListener('click', () => {
-    for (const other of themeButtons) other.setAttribute('aria-pressed', other === button);
-    figures = inTheme;
-    deal();
-    layout();
-    toggleMenu(false);
-    menuButton.focus();
-  });
-  item.append(button);
-  menu.querySelector('.themes').append(item);
-  return button;
-});
 
-menu.inert = true;
-menuButton.hidden = false;
-menuButton.addEventListener('click', () => toggleMenu(!menuOpen));
-window.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !menuOpen || viewer.open) return;
-  toggleMenu(false);
-  menuButton.focus();
-});
+// Тема стоїть в адресі після #, а без неї лишається та, яку дивилися востаннє.
+function chooseTheme() {
+  let theme = '';
+  try {
+    theme = decodeURIComponent(location.hash.slice(1));
+  } catch { /* зіпсована адреса */ }
+  const known = (name) => name === ALL || (name && photos.some((f) => f.dataset.theme === name));
+  const saved = savedHome();
+  if (!known(theme)) theme = known(saved.theme) ? saved.theme : ALL;
+  figures = photos.filter((f) => theme === ALL || f.dataset.theme === theme);
+  deal();
+  if (theme === saved.theme && Number.isFinite(saved.position)) {
+    position = target = saved.position;
+    if (!touch.matches) vertical = saved.vertical !== false;
+    morph = vertical ? 1 : 0;
+  }
+  return theme;
+}
 
 /* ---------- Рух фото під час скролу ----------
    Вгору-вниз: фото розкидані хаотично. Великі ближче й швидші, малі далі й повільніші,
@@ -158,6 +96,7 @@ const MORPH_MS = 900;
 const table = document.querySelector('.table');
 const iris = document.querySelector('.iris');
 const topbar = document.querySelector('.top');
+const menuButton = document.querySelector('.menu-button');
 const portrait = matchMedia('(orientation: portrait)');
 const touch = matchMedia('(hover: none), (pointer: coarse)'); // деякі телефони заявляють, що мають hover
 
@@ -277,9 +216,8 @@ rights.textContent = rights.textContent.replace(/\d{4}/, new Date().getFullYear(
 
 const marks = [
   iris, ...titleLetters(), ...[...document.querySelectorAll('.place, .rights')].flatMap(letters),
-  menuButton.querySelector('svg'),
+  menuButton.querySelector('svg'), ...letters(menuButton.querySelector('span')),
 ];
-const lasting = marks.length; // далі йдуть літери кнопки меню: вони міняються разом із написом
 let markBoxes = []; // місця літер на екрані, оновлює layout()
 const LIGHTMAP = 32; // сторона зменшеної копії фото, з якої беремо яскравість
 const GROUND = 240; // яскравість тла сторінки
@@ -294,13 +232,6 @@ function readLight(card) {
   pen.drawImage(card.el.querySelector('img'), 0, 0, LIGHTMAP, LIGHTMAP);
   const { data } = pen.getImageData(0, 0, LIGHTMAP, LIGHTMAP);
   lights.set(card.figure, Array.from({ length: LIGHTMAP ** 2 }, (_, i) => data[i * 4]));
-}
-
-function markMenu() {
-  marks.length = lasting;
-  marks.push(...letters(menuLabel));
-  measureMarks();
-  tint();
 }
 
 function measureMarks() {
@@ -435,7 +366,7 @@ function layout() {
     c.el.style.transformOrigin = vertical ? '' : `50% ${((i % rowCount) / (rowCount - 1)) * 100}%`;
   });
   table.classList.toggle('loose', vertical);
-  markMenu();
+  measureMarks();
   draw(true);
 }
 
@@ -474,7 +405,7 @@ function moveTo(value, instant = reducedMotion.matches) {
 
 let lean = 0; // куди схиляється скрол: більше нуля — вбік, менше — вгору-вниз
 window.addEventListener('wheel', (e) => {
-  if (e.ctrlKey || viewer.open || menuOpen) return; // ctrl + коліщатко — масштаб сторінки
+  if (e.ctrlKey || viewer.open) return; // ctrl + коліщатко — масштаб сторінки
   e.preventDefault();
   const unit = e.deltaMode === 1 ? 20 : 1;
   const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5;
@@ -487,7 +418,7 @@ window.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (viewer.open || menuOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (viewer.open || e.metaKey || e.ctrlKey || e.altKey) return;
   const way = { ArrowDown: 1, ArrowRight: 1, PageDown: 3, ' ': 3, ArrowUp: -1, ArrowLeft: -1, PageUp: -3 }[e.key];
   if (!way || (e.key === ' ' && e.target.closest('button'))) return;
   e.preventDefault();
@@ -570,7 +501,7 @@ function addColor(el) {
   color.alt = '';
   color.src = grey.dataset.color;
   color.decode().then(() => {
-    if (!el.querySelector('.color')) grey.after(color); // теми могли перемкнути, поки вантажилося
+    if (!el.querySelector('.color')) grey.after(color); // тему могли перемкнути, поки вантажилося
   }, () => {});
 }
 
@@ -625,8 +556,17 @@ portrait.addEventListener('change', () => {
   if (touch.matches) setVertical(uprightByDefault());
 });
 
-deal();
+let theme = chooseTheme();
 layout();
+window.addEventListener('hashchange', () => {
+  theme = chooseTheme();
+  layout();
+});
+window.addEventListener('pagehide', () => {
+  try {
+    sessionStorage.setItem('home', JSON.stringify({ theme, position, vertical }));
+  } catch { /* сховище вимкнено */ }
+});
 new ResizeObserver(layout).observe(table);
 document.fonts.ready.then(() => { // зі справжнім шрифтом літери стоять інакше
   measureMarks();

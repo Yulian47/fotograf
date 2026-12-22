@@ -1,1 +1,5 @@
 DirectoryIndex index.php index.html
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(index|work|about|prices|contact)\.html$ index.php?page=$1 [L]
+</IfModule>
