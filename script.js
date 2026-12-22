@@ -136,6 +136,7 @@ const marks = [
   menuButton.querySelector('svg'), ...[...document.querySelectorAll('.menu-button:not(dialog *) span, .book span')].flatMap(letters),
 ];
 let markBoxes = []; // місця літер на екрані, оновлює layout()
+let footTop = 0; // звідси донизу фото можуть бути під літерами
 const LIGHTMAP = 32; // сторона зменшеної копії фото, з якої беремо яскравість
 const GROUND = 240; // яскравість тла сторінки
 
@@ -153,6 +154,7 @@ function readLight(card) {
 
 function measureMarks() {
   // Значок крутиться, тож беремо його середину; для літер вистачає їхніх меж.
+  footTop = Math.min(...[menuButton, document.querySelector('.book')].filter(Boolean).map((el) => el.getBoundingClientRect().top)) - 8;
   markBoxes = marks.map((el) => {
     el.classList.add('mark');
     const r = el.getBoundingClientRect();
@@ -164,7 +166,6 @@ function tint() {
   if (!markBoxes.length) return;
   // Телефон після дотику теж повідомляє про :hover, хоча вигляд фото не змінюється.
   const hovered = !touch.matches && !table.classList.contains('moving') ? table.querySelector('figure:hover') : null;
-  const footTop = table.clientHeight - topbar.offsetHeight; // кнопка меню така ж заввишки, як топбар
   const near = [];
   for (const card of cards) {
     if (!lights.has(card.figure)) continue;

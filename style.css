@@ -145,14 +145,21 @@ figcaption:empty { display: none; }
   .menu-button svg { width: 2rem; height: 2rem; }
   .rights { margin-bottom: calc(1.41rem - .4em); }
 }
-/* Запис на зйомку: поруч із Menu, тим самим шрифтом і на тій самій лінії */
+/* Запис на зйомку: на лінії Meny, на великих екранах по центру, на телефоні в лівому куті замість рядка про права */
 .book {
-  position: fixed; right: calc(var(--edge) + 8.6rem); bottom: 5px; z-index: 6; display: flex; align-items: center; min-height: 3rem; padding: 0 8px;
+  position: fixed; inset: auto 0 5px; width: fit-content; margin-inline: auto; z-index: 6; display: flex; align-items: center; min-height: 3rem; padding: 0 12px;
   font: 400 1.25rem/1.5 var(--head); letter-spacing: -.01em; text-decoration: none; white-space: pre;
 }
-body:has(.book) .foot { max-width: calc(100% - 27rem); }
-@media (max-width: 560px) { .book { right: calc(var(--edge) + 8.4rem); } .book .wide { display: none; } body:has(.book) .foot { max-width: calc(100% - 13.8rem); } }
-@media (max-width: 400px) { .book { right: calc(var(--edge) + 7.4rem); font-size: 1.125rem; } body:has(.book) .foot { max-width: calc(100% - 12.8rem); } }
+/* Напис лежить на фото, тож ореол навколо літер щільніший, ніж у решти */
+.book .mark { text-shadow: 0 0 2px var(--ground), 0 0 6px var(--ground), 0 0 14px var(--ground); }
+.book .mark.white { text-shadow: 0 0 2px rgb(0 0 0 / .8), 0 0 6px rgb(0 0 0 / .7), 0 0 14px rgb(0 0 0 / .6); }
+@media (max-width: 680px) {
+  .book { right: auto; left: calc(var(--edge) - 12px); margin: 0; }
+  body:has(.book) .rights { display: none; }
+}
+@media (max-width: 400px) { .book { font-size: 1.125rem; } }
+@media (max-width: 350px) { .book { font-size: .875rem; } }
+@media (max-width: 300px) { .book { bottom: calc(3rem + 5px); font-size: 1rem; } }
 /* Той самий логотип, що й угорі. Поворот кратний одній пелюстці (360° / 7), тож він завжди стає рівно */
 .blades { fill: currentColor; transition: rotate .7s cubic-bezier(.2, .8, .2, 1), color .2s; }
 @media (hover: hover) and (pointer: fine) {
