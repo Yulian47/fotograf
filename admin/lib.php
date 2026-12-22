@@ -3,7 +3,9 @@
 const ROOT = __DIR__ . '/..';
 const CONTENT = ROOT . '/content'; // усе, що змінює замовник; код сюди нічого не постачає
 const PAGES = ['index', 'work', 'about', 'prices', 'contact'];
-const CONTACTS = ['email' => 'Email', 'phone' => 'Phone', 'instagram' => 'Instagram', 'city' => 'Based in'];
+const LABELS = ['work' => 'Bilder', 'about' => 'Om meg', 'prices' => 'Priser', 'contact' => 'Kontakt'];
+const ALL = 'Alle'; // тема з усіма фото
+const CONTACTS = ['email' => 'E-post', 'phone' => 'Telefon', 'instagram' => 'Instagram', 'city' => 'Sted'];
 const SOCIAL = ['facebook' => 'Facebook', 'linkedin' => 'LinkedIn']; // повні посилання; Instagram беремо з контактів
 
 function load_content(): ?array
@@ -31,7 +33,7 @@ function render(array $c, string $page): string
     if (($sections[$page] ?? 'home') === '') return '';
     $parts = ['head' => render_head($c, $page), 'photos' => implode("\n", array_map('render_photo', $c['photos']))];
     foreach ($sections as $id => $inside) {
-        $label = ucfirst($id);
+        $label = LABELS[$id];
         $parts[$id] = match (true) {
             $inside === '' => '', // порожній розділ у меню не потрапляє
             $id === $page => "<li><h1><a class=\"word\" href=\"$id.html\" aria-current=\"page\">$label</a></h1>"
@@ -43,7 +45,8 @@ function render(array $c, string $page): string
     foreach ($parts as $name => $part) {
         $html = preg_replace_callback("~<!--$name-->.*?<!--/$name-->~s", fn () => $part, $html);
     }
-    $html = preg_replace_callback('~<p class="place">.*?</p>~s', fn () => $c['place'] === '' ? '' : '<p class="place">' . e($c['place']) . '</p>', $html);
+    // Вміст з адмінки однією мовою, тож перемикача немає, а на його місці — місто чи країна.
+    $html = preg_replace_callback('~<nav class="lang".*?</nav>~s', fn () => $c['place'] === '' || $page !== 'index' ? '' : '<p class="place">' . e($c['place']) . '</p>', $html);
     $html = preg_replace_callback('~(<p class="rights">© \d+ ).*?(</p>)~su', fn ($r) => $r[1] . e($c['rights']) . $r[2], $html);
     if ($page !== 'index') return $html;
     if ($sections['contact'] === '') $html = preg_replace('~<a class="book".*?</a>~s', '', $html);
@@ -84,12 +87,12 @@ function render_head(array $c, string $page): string
 {
     $home = $page === 'index';
     $city = trim(explode(',', $c['contact']['city'])[0]);
-    $who = $c['name'] . ', Photographer' . ($city === '' ? '' : " in $city");
+    $who = $c['name'] . ', fotograf' . ($city === '' ? '' : " i $city");
     // Свій опис для кожної сторінки: однакові Google вважає повторами.
     $about = match ($page) {
-        'work' => "Photos by $who: " . implode(', ', array_unique(array_filter(array_column($c['photos'], 'theme')))),
+        'work' => "Bilder av $who: " . implode(', ', array_unique(array_filter(array_column($c['photos'], 'theme')))),
         'about' => preg_replace('/\s+/', ' ', $c['about']),
-        'prices' => "Prices of $who: " . implode(', ', array_column($c['prices'], 'title')),
+        'prices' => "Priser hos $who: " . implode(', ', array_column($c['prices'], 'title')),
         'contact' => "Book $who",
         default => '',
     } ?: $c['description'];
@@ -98,7 +101,7 @@ function render_head(array $c, string $page): string
     $image = base_url() . (is_file(CONTENT . '/og.jpg') ? 'content/og.jpg?' . filemtime(CONTENT . '/og.jpg') : 'images/og-grey.jpg');
     $url = base_url() . ($home ? '' : "$page.html");
     $business = $home ? '<script type="application/ld+json">' . render_business($c, $who, $url, $image) . '</script>' : '';
-    [$title, $about, $image, $url] = array_map('e', [($home ? '' : ucfirst($page) . ' | ') . $who, $about, $image, $url]);
+    [$title, $about, $image, $url] = array_map('e', [($home ? '' : LABELS[$page] . ' | ') . $who, $about, $image, $url]);
     return <<<HTML
     <title>$title</title>
       <meta name="description" content="$about">
@@ -131,7 +134,7 @@ function render_photo(array $p): string
     $src = e($p['src']);
     $theme = e($p['theme']);
     $place = e($p['place']);
-    $alt = e($p['alt'] ?: ($p['place'] ?: 'Photo'));
+    $alt = e($p['alt'] ?: ($p['place'] ?: 'Bilde'));
     [$w, $h] = [(int) $p['w'], (int) $p['h']];
     $ratio = number_format($w / $h, 3, '.', '');
     return <<<HTML
@@ -142,14 +145,14 @@ function render_photo(array $p): string
     HTML;
 }
 
-// Обкладинка теми — її перше фото, для All — останнє з усіх.
+// Обкладинка теми — її перше фото, для «Alle» — останнє з усіх.
 function render_themes(array $photos): string
 {
-    $themes = ['All' => $photos];
+    $themes = [ALL => $photos];
     foreach ($photos as $p) if ($p['theme'] !== '') $themes[$p['theme']][] = $p;
     $items = '';
     foreach ($themes as $theme => $in) {
-        $cover = $theme === 'All' ? end($in) : $in[0];
+        $cover = $theme === ALL ? end($in) : $in[0];
         $src = e($cover['src']);
         $size = 'width="' . (int) $cover['w'] . '" height="' . (int) $cover['h'] . '"';
         $items .= '<li><a href="#' . rawurlencode((string) $theme) . "\"><img src=\"$src-grey-900.webp\" $size alt=\"\">"
@@ -163,7 +166,7 @@ function render_about(array $c): string
 {
     $inside = '';
     if ($c['portrait'] !== '') {
-        $inside = '<img class="portrait" src="' . e($c['portrait']) . '-grey-900.webp" alt="' . e('Portrait of ' . $c['name']) . '">';
+        $inside = '<img class="portrait" src="' . e($c['portrait']) . '-grey-900.webp" alt="' . e('Portrett av ' . $c['name']) . '">';
     }
     foreach (preg_split('/\R+/', $c['about'], -1, PREG_SPLIT_NO_EMPTY) as $paragraph) {
         $inside .= '<p>' . e($paragraph) . '</p>';

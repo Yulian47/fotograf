@@ -47,7 +47,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
 
       <section id="photos">
         <h2>Photos <span id="count"></span></h2>
-        <p>Each theme opens as a catalogue on the Work page, and its first photo is the cover there.</p>
+        <p>Each theme opens as a catalogue on the Bilder page, and its first photo is the cover there.</p>
         <label class="add main">Add photos<input id="add" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
         <ol id="photo-list"></ol>
         <datalist id="themes"></datalist>
@@ -70,7 +70,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
 
       <section id="prices">
         <h2>Prices</h2>
-        <p>If you sell to private customers in Norway, show the price including MVA. Without any rows, Prices disappears from the menu.</p>
+        <p>If you sell to private customers in Norway, show the price including MVA. Without any rows, Priser disappears from the menu.</p>
         <ol id="price-list"></ol>
         <button type="button" id="add-price">Add a price</button>
         <label>Note under the prices <input data-field="note" maxlength="200"></label>
@@ -79,11 +79,11 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
       <section id="contact">
         <h2>Contact</h2>
         <p>Empty fields are not shown on the site.</p>
-        <label>Email <input data-field="contact.email" type="email" maxlength="120"><small>Requests from the form on the Contact page arrive here. Without an address there is no form</small></label>
+        <label>Email <input data-field="contact.email" type="email" maxlength="120"><small>Requests from the form on the Kontakt page arrive here. Without an address there is no form</small></label>
         <label>Phone <input data-field="contact.phone" type="tel" maxlength="120"></label>
         <label>Instagram <input data-field="contact.instagram" maxlength="120" autocapitalize="none" spellcheck="false"><small>Your user name or a link to your profile</small></label>
         <label>City and country <input data-field="contact.city" maxlength="120"></label>
-        <label>Facebook <input data-field="social.facebook" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><small>The full link. Shown on the About page together with Instagram and LinkedIn</small></label>
+        <label>Facebook <input data-field="social.facebook" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><small>The full link. Shown on the Om meg page together with Instagram and LinkedIn</small></label>
         <label>LinkedIn <input data-field="social.linkedin" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"></label>
       </section>
 
@@ -115,8 +115,8 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
       <img alt="">
       <div>
         <label>Caption <input data-key="place" maxlength="120" placeholder="Beacon Street"></label>
-        <label>Theme <input data-key="theme" list="themes" maxlength="40" placeholder="City"></label>
-        <label>What is in the photo <input data-key="alt" maxlength="200" placeholder="Low sun over brick roofs"><small>For Google and blind visitors</small></label>
+        <label>Theme <input data-key="theme" list="themes" maxlength="40" placeholder="By"></label>
+        <label>What is in the photo <input data-key="alt" maxlength="200" placeholder="Lav sol over takene"><small>For Google and blind visitors</small></label>
         <div class="row">
           <label>Position <select></select></label>
           <label class="add">Replace<input type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -128,7 +128,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
   <template id="price">
     <li>
       <label>Type of shoot <input data-key="title" maxlength="80"></label>
-      <label>Price <input data-key="price" maxlength="40" placeholder="from 3 500 kr"></label>
+      <label>Price <input data-key="price" maxlength="40" placeholder="fra 3 500 kr"></label>
       <label>What is included, when photos are ready <textarea data-key="text" rows="2" maxlength="400"></textarea></label>
       <button type="button" class="remove">Delete</button>
     </li>

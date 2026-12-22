@@ -1,6 +1,5 @@
-// Сторінка Work: список тем і каталог. Адреса work.html#City відкриває каталог теми City, #All — усі фото.
+// Сторінка Work: список тем і каталог. Адреса work.html#By відкриває каталог теми By, перша тема списку — усі фото.
 
-const ALL = 'All';
 const everyPhoto = figures;
 const menu = document.querySelector('.menu');
 const themes = [...document.querySelectorAll('.themes a')];
@@ -8,6 +7,7 @@ const catalog = document.querySelector('.catalog');
 const heading = catalog.querySelector('h2');
 const tabs = catalog.querySelector('.tabs');
 const themeOf = (a) => decodeURIComponent(a.hash.slice(1));
+const ALL = themeOf(themes[0]);
 let open = ''; // тема, каталог якої відкрито
 
 // Над списком стоїть фото теми, на яку навели востаннє.
@@ -37,7 +37,7 @@ function route() {
   if (open) {
     figures = everyPhoto.filter((f) => open === ALL || f.dataset.theme === open);
     for (const photo of everyPhoto) photo.hidden = !figures.includes(photo);
-    heading.textContent = `${open}, ${figures.length} photos`;
+    heading.textContent = `${open}, ${figures.length} ${say('bilder', 'photos')}`;
     for (const tab of tabs.children) tab.toggleAttribute('aria-current', themeOf(tab) === open);
     cover(link);
     if (open !== was) {

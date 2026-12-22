@@ -132,7 +132,7 @@ const rights = document.querySelector('.rights');
 rights.textContent = rights.textContent.replace(/\d{4}/, new Date().getFullYear());
 
 const marks = [
-  iris, ...titleLetters(), ...[...document.querySelectorAll('.place, .rights')].flatMap(letters),
+  iris, ...titleLetters(), ...[...document.querySelectorAll('.place, .lang a, .rights')].flatMap(letters),
   menuButton.querySelector('svg'), ...[...document.querySelectorAll('.menu-button:not(dialog *) span, .book span')].flatMap(letters),
 ];
 let markBoxes = []; // місця літер на екрані, оновлює layout()

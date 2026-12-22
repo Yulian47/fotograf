@@ -2,6 +2,7 @@ DirectoryIndex index.php index.html
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteRule ^(index|work|about|prices|contact)\.html$ index.php?page=$1 [L]
+RewriteRule ^en/((index|work|about|prices|contact)\.html)?$ index.php?lang=en&page=$2 [L]
 RewriteRule ^(robots)\.txt$ index.php?page=$1 [L]
 RewriteRule ^(sitemap)\.xml$ index.php?page=$1 [L]
 </IfModule>

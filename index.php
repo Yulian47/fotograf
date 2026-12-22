@@ -17,7 +17,13 @@ if (($_GET['page'] ?? '') === 'sitemap') {
     header('Content-Type: application/xml; charset=utf-8');
     exit(render_sitemap($content));
 }
-$html = $content ? render($content, $page) : preg_replace('~<!--demo-->.*?<!--/demo-->~s', '', file_get_contents(ROOT . "/$page.html"));
+// Англійська є лише в демо: збережене в адмінці — однією мовою, тож ведемо на ту саму сторінку без /en/.
+$english = ($_GET['lang'] ?? '') === 'en';
+if ($english && $content) {
+    header('Location: ' . base_url() . ($page === 'index' ? '' : "$page.html"), true, 302);
+    exit;
+}
+$html = $content ? render($content, $page) : preg_replace('~<!--demo-->.*?<!--/demo-->~s', '', file_get_contents(ROOT . ($english ? '/en' : '') . "/$page.html"));
 if ($html === '') { // розділ порожній, тож сторінки немає
     header('Location: ./', true, 302);
     exit;

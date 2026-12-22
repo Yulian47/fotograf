@@ -163,12 +163,12 @@ function demo(): array
     foreach ($onAbout->query('//section[@id="about"]/p') as $p) $paragraphs[] = trim($p->textContent);
     [, $detail] = $open('contact');
     $contact = [];
-    // Контакт із позначкою (example) чужий, тож в адмінці поле порожнє, доки не впишуть справжній
-    foreach (CONTACTS as $key => $label) $contact[$key] = preg_replace('~^.*\(example\)$|^@~', '', $detail("//dt[.='$label']/following-sibling::dd"));
+    // Контакт із позначкою (eksempel) чужий, тож в адмінці поле порожнє, доки не впишуть справжній
+    foreach (CONTACTS as $key => $label) $contact[$key] = preg_replace('~^.*\(eksempel\)$|^@~', '', $detail("//dt[.='$label']/following-sibling::dd"));
     return [
         'title' => $text('//h1/span[@class="unseen"]'),
         'rights' => preg_replace('~^© \d+ ~u', '', $text('//p[@class="rights"]')),
-        'place' => $text('//p[@class="place"]'),
+        'place' => 'Norge',
         'name' => explode(',', $text('//title'))[0], 'description' => $text('//meta[@name="description"]/@content'),
         'about' => implode("\n\n", $paragraphs), 'portrait' => str_replace('-grey-900.webp', '', $about('//img[@class="portrait"]/@src')),
         'social' => array_fill_keys(array_keys(SOCIAL), ''), // у демо немає справжніх адрес
@@ -210,7 +210,7 @@ function clean(array $in): array
         if (!$size) fail('One of the photos is no longer on the server. Reload the page and try again.');
         $theme = line($p['theme'] ?? '', 40);
         $photos[] = [
-            'src' => $p['src'], 'theme' => strcasecmp($theme, 'All') ? $theme : '',
+            'src' => $p['src'], 'theme' => strcasecmp($theme, ALL) ? $theme : '',
             'place' => line($p['place'] ?? '', 120), 'alt' => line($p['alt'] ?? ''), 'w' => $size[0], 'h' => $size[1],
         ];
     }
