@@ -11,7 +11,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
   <meta name="robots" content="noindex">
   <title>Edit site</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css?v=1">
+  <link rel="stylesheet" href="admin.css?v=2">
   <script src="admin.js?v=1" defer></script>
 </head>
 <body>
