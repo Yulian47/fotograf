@@ -9,7 +9,7 @@
 
 Потрібні Apache (з `mod_rewrite`), PHP 8.1 або новіший з розширенням GD (WebP) і HTTPS. База даних не потрібна.
 
-1. Залийте на хостинг `.htaccess`, `index.php`, усі `*.html`, `style.css`, `script.js`, `page.js`, `favicon.svg`, `admin/`, `fonts/`, `images/`.
+1. Залийте на хостинг `.htaccess`, `index.php`, усі `*.html`, `style.css`, усі `*.js`, `favicon.svg`, `admin/`, `fonts/`, `images/`.
 2. Відкрийте `https://адреса-сайту/admin/`.
 3. Візьміть код із другого рядка файла `content/setup-code.php` через файловий менеджер хостингу й задайте пароль.
 
