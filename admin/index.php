@@ -60,7 +60,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
         <label>Copyright holder <input data-field="rights" maxlength="60"><small>Shown at the bottom left. If empty, the heading is used</small></label>
         <label>Name <input data-field="name" maxlength="80"><small>For Google, social networks and the portrait</small></label>
         <label>Text <textarea data-field="about" rows="6" maxlength="3000"></textarea></label>
-        <label>Description for Google and social networks <textarea data-field="description" rows="2" maxlength="300"></textarea></label>
+        <label>Description for Google and social networks <textarea data-field="description" rows="2" maxlength="300"></textarea><small>What you photograph and where, for example: portraits and weddings, photographer in Oslo</small></label>
         <div class="portrait">
           <img alt="Portrait" hidden>
           <label class="add">Choose portrait<input id="portrait" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -79,7 +79,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
       <section id="contact">
         <h2>Contact</h2>
         <p>Empty fields are not shown on the site.</p>
-        <label>Email <input data-field="contact.email" type="email" maxlength="120"></label>
+        <label>Email <input data-field="contact.email" type="email" maxlength="120"><small>Requests from the form on the Contact page arrive here. Without an address there is no form</small></label>
         <label>Phone <input data-field="contact.phone" type="tel" maxlength="120"></label>
         <label>Instagram <input data-field="contact.instagram" maxlength="120" autocapitalize="none" spellcheck="false"><small>Your user name or a link to your profile</small></label>
         <label>City and country <input data-field="contact.city" maxlength="120"></label>
@@ -128,7 +128,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
   <template id="price">
     <li>
       <label>Type of shoot <input data-key="title" maxlength="80"></label>
-      <label>Price <input data-key="price" maxlength="40" placeholder="from 3,500 kr"></label>
+      <label>Price <input data-key="price" maxlength="40" placeholder="from 3 500 kr"></label>
       <label>What is included, when photos are ready <textarea data-key="text" rows="2" maxlength="400"></textarea></label>
       <button type="button" class="remove">Delete</button>
     </li>

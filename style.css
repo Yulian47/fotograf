@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .place, .rights { font: 400 .875rem/1.3 "Saira", "Helvetica Neue", sans-serif; letter-spacing: 0; }
 .rights { text-wrap: balance; margin-bottom: calc(1.32rem - .4em); }
-@media (max-width: 480px) { .rights { font-size: clamp(.65rem, 2.9vw, .78rem); } .foot { max-width: calc(100% - 7.5rem); } }
+@media (max-width: 480px) { .rights { font-size: .8125rem; } .foot { max-width: calc(100% - 7.5rem); } }
 @media (max-width: 360px) { .top { font-size: 1rem; } .place { font-size: .875rem; } }
 .iris { display: inline-block; width: 1.25em; height: 1.25em; margin-right: .03em; vertical-align: -.15em; fill: currentColor; }
 .top h1 { white-space: pre-wrap; word-spacing: .45em; } /* довгий напис на телефоні стає у два рядки */
@@ -139,6 +139,14 @@ figcaption:empty { display: none; }
   .menu-button svg { width: 2rem; height: 2rem; }
   .rights { margin-bottom: calc(1.41rem - .4em); }
 }
+/* Запис на зйомку: поруч із Menu, тим самим шрифтом і на тій самій лінії */
+.book {
+  position: fixed; right: calc(var(--edge) + 8.6rem); bottom: 5px; z-index: 6; display: flex; align-items: center; min-height: 3rem; padding: 0 8px;
+  font: 400 1.25rem/1.5 var(--head); letter-spacing: -.01em; text-decoration: none; white-space: pre;
+}
+body:has(.book) .foot { max-width: calc(100% - 23rem); }
+@media (max-width: 560px) { .book { right: calc(var(--edge) + 8.4rem); } .book .wide { display: none; } body:has(.book) .foot { max-width: calc(100% - 13.8rem); } }
+@media (max-width: 400px) { .book { right: calc(var(--edge) + 7.4rem); font-size: 1.125rem; } body:has(.book) .foot { max-width: calc(100% - 12.8rem); } }
 /* Той самий логотип, що й угорі. Поворот кратний одній пелюстці (360° / 7), тож він завжди стає рівно */
 .blades { fill: currentColor; transition: rotate .7s cubic-bezier(.2, .8, .2, 1), color .2s; }
 @media (hover: hover) and (pointer: fine) {
@@ -197,15 +205,30 @@ div.portrait { display: grid; place-items: center; background: #333; }
 .contacts small { font-size: 1rem; color: #c4c4c4; }
 .social a { padding-block: 11px; }
 .social a::after { content: ""; flex: none; width: .7em; height: .7em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23c4c4c4' stroke-width='1.2'%3E%3Cpath d='M1.5 10.5l9-9M3.5 1.5h7v7'/%3E%3C/svg%3E") center / contain no-repeat; }
-.contacts a, .social a { text-decoration: none; transition: opacity .3s; }
+/* Форма запиту: ті самі рядки з лініями */
+.request { margin-top: 8px; scroll-margin-top: 24px; }
+.request h2 { font: 400 1.25rem/1.3 var(--head); letter-spacing: -.02em; padding-bottom: 6px; }
+.request label { display: grid; grid-template-columns: 9rem 1fr; align-items: baseline; border-bottom: 1px solid #4a4a4a; color: #c4c4c4; font-size: 1.0625rem; }
+.request input, .request textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: 11px 0; border: 0; border-radius: 0; background: none; color: var(--ground); font: inherit; resize: none; field-sizing: content; }
+.request label:focus-within { border-color: var(--ground); }
+.request :is(input, textarea):focus { outline: none; box-shadow: 0 1px var(--ground); }
+.request div { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.request button { min-height: 3rem; padding: 0; border: 0; background: none; font: 400 1.25rem/1.3 var(--head); letter-spacing: -.02em; }
+.request button:disabled { opacity: .45; }
+.request p { text-wrap: balance; font-size: .9375rem; line-height: 1.3; color: #c4c4c4; text-align: right; }
+.contacts a, .social a, .credit a { text-decoration: none; transition: opacity .3s; }
 @media (hover: hover) and (pointer: fine) {
   .word:hover { opacity: 1; translate: 14px 0; }
   .themes .shown:hover .color { opacity: 1; }
-  .contacts a:hover, .social a:hover { opacity: .65; }
+  .contacts a:hover, .social a:hover, .credit a:hover { opacity: .65; }
 }
 @media (max-width: 560px), (max-width: 760px) and (orientation: portrait) {
   .menu { --half: var(--edge); align-items: start; height: auto; min-height: 100svh; }
   .panel { position: static; overflow: visible; padding: 14px 0 28px; font-size: 1.0625rem; }
+  .request label { grid-template-columns: 7.5rem 1fr; }
+  /* Довгий вміст м’яко зникає над нижнім рядком, а не обрізається посеред слова */
+  .page .foot::before { content: ""; position: absolute; inset: auto 0 100%; height: 40px; background: linear-gradient(transparent, var(--dark)); }
+  .themes { --cover: clamp(110px, 100svh - 34rem, 66.7cqw); }
 }
 
 /* Каталог теми: фото рядами на всю ширину, без обрізання. --r — ширина, поділена на висоту */

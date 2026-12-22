@@ -26,7 +26,7 @@ function render(array $c, string $page): string
         'work' => render_themes($c['photos']),
         'about' => render_about($c),
         'prices' => render_prices($c['prices'], $c['note']),
-        'contact' => render_contact($c['contact']),
+        'contact' => render_contact($c['contact']) . render_request($c['contact']),
     ];
     if (($sections[$page] ?? 'home') === '') return '';
     $parts = ['head' => render_head($c, $page), 'photos' => implode("\n", array_map('render_photo', $c['photos']))];
@@ -44,8 +44,9 @@ function render(array $c, string $page): string
         $html = preg_replace_callback("~<!--$name-->.*?<!--/$name-->~s", fn () => $part, $html);
     }
     $html = preg_replace_callback('~<p class="place">.*?</p>~s', fn () => $c['place'] === '' ? '' : '<p class="place">' . e($c['place']) . '</p>', $html);
-    $html = preg_replace_callback('~(<p class="rights">© \d+ ).*?(\. All)~su', fn ($r) => $r[1] . e($c['rights']) . $r[2], $html);
+    $html = preg_replace_callback('~(<p class="rights">© \d+ ).*?(</p>)~su', fn ($r) => $r[1] . e($c['rights']) . $r[2], $html);
     if ($page !== 'index') return $html;
+    if ($sections['contact'] === '') $html = preg_replace('~<a class="book".*?</a>~s', '', $html);
     return preg_replace_callback('~(<h1[^>]*>).*?</h1>~s', fn ($h1) => $h1[1] . render_title($c['title'], $h1[0]) . '</h1>', $html);
 }
 
@@ -62,16 +63,42 @@ function render_title(string $title, string $template): string
     return '<span class="unseen">' . e($title) . '</span><span aria-hidden="true">' . $shown . '</span>';
 }
 
+// Адреса сайту зі скісною рискою в кінці.
+function base_url(): string
+{
+    $host = preg_replace('/[^\w.:-]/', '', $_SERVER['HTTP_HOST'] ?? '');
+    return "https://$host" . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
+}
+
+function render_sitemap(?array $c): string
+{
+    $urls = '';
+    foreach (PAGES as $page) {
+        if ($c && render($c, $page) === '') continue;
+        $urls .= '  <url><loc>' . e(base_url() . ($page === 'index' ? '' : "$page.html")) . "</loc></url>\n";
+    }
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n$urls</urlset>\n";
+}
+
 function render_head(array $c, string $page): string
 {
     $home = $page === 'index';
-    $title = e(($home ? '' : ucfirst($page) . ' | ') . $c['name'] . ', Photographer');
-    $about = e($c['description']);
+    $city = trim(explode(',', $c['contact']['city'])[0]);
+    $who = $c['name'] . ', Photographer' . ($city === '' ? '' : " in $city");
+    // Свій опис для кожної сторінки: однакові Google вважає повторами.
+    $about = match ($page) {
+        'work' => "Photos by $who: " . implode(', ', array_unique(array_filter(array_column($c['photos'], 'theme')))),
+        'about' => preg_replace('/\s+/', ' ', $c['about']),
+        'prices' => "Prices of $who: " . implode(', ', array_column($c['prices'], 'title')),
+        'contact' => "Book $who",
+        default => '',
+    } ?: $c['description'];
+    if (mb_strlen($about) > 160) $about = preg_replace('/\s+\S*$/u', '', mb_substr($about, 0, 159)) . '…';
     $color = $home ? '#f1f1f1' : '#141414';
-    $image = is_file(CONTENT . '/og.jpg') ? 'content/og.jpg?' . filemtime(CONTENT . '/og.jpg') : 'images/og-grey.jpg';
-    $host = preg_replace('/[^\w.:-]/', '', $_SERVER['HTTP_HOST'] ?? '');
-    $folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
-    $url = e("https://$host$folder/$image");
+    $image = base_url() . (is_file(CONTENT . '/og.jpg') ? 'content/og.jpg?' . filemtime(CONTENT . '/og.jpg') : 'images/og-grey.jpg');
+    $url = base_url() . ($home ? '' : "$page.html");
+    $business = $home ? '<script type="application/ld+json">' . render_business($c, $who, $url, $image) . '</script>' : '';
+    [$title, $about, $image, $url] = array_map('e', [($home ? '' : ucfirst($page) . ' | ') . $who, $about, $image, $url]);
     return <<<HTML
     <title>$title</title>
       <meta name="description" content="$about">
@@ -79,8 +106,24 @@ function render_head(array $c, string $page): string
       <meta property="og:type" content="website">
       <meta property="og:title" content="$title">
       <meta property="og:description" content="$about">
-      <meta property="og:image" content="$url">
+      <meta property="og:image" content="$image">
+      <link rel="canonical" href="$url">
+      $business
     HTML;
+}
+
+// Розмітка Schema.org: Google бачить, хто це, де працює і як зв'язатися.
+function render_business(array $c, string $who, string $url, string $image): string
+{
+    [$city, $country] = array_map('trim', explode(',', $c['contact']['city'], 2)) + ['', ''];
+    $insta = $c['contact']['instagram'];
+    $address = array_filter(['addressLocality' => $city, 'addressCountry' => $country]);
+    return json_encode(array_filter([
+        '@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => $who, 'description' => $c['description'],
+        'url' => $url, 'image' => $image, 'email' => $c['contact']['email'], 'telephone' => $c['contact']['phone'],
+        'address' => $address ? ['@type' => 'PostalAddress'] + $address : null,
+        'sameAs' => array_values(array_filter([$insta === '' ? '' : instagram($insta), ...array_values($c['social'])])),
+    ]), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
 function render_photo(array $p): string
@@ -167,4 +210,14 @@ function render_contact(array $contact): string
         $rows .= "<div><dt>$label</dt><dd>" . ($link ? '<a href="' . e($link) . "\">$shown</a>" : $shown) . '</dd></div>';
     }
     return $rows === '' ? '' : "<dl class=\"contacts\">$rows</dl>";
+}
+
+// Форма запиту (якщо є куди надсилати) і підпис розробника беруться з шаблону contact.html.
+function render_request(array $contact): string
+{
+    if (!array_filter($contact)) return '';
+    $template = file_get_contents(ROOT . '/contact.html');
+    preg_match('~<form class="request".*?</form>~s', $template, $form);
+    preg_match('~<p class="note credit">.*?</p>~s', $template, $credit);
+    return ($contact['email'] === '' ? '' : $form[0]) . ($credit[0] ?? '');
 }

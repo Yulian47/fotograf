@@ -167,7 +167,7 @@ function demo(): array
     foreach (CONTACTS as $key => $label) $contact[$key] = preg_replace('~^.*\(example\)$|^@~', '', $detail("//dt[.='$label']/following-sibling::dd"));
     return [
         'title' => $text('//h1/span[@class="unseen"]'),
-        'rights' => preg_replace('~^© \d+ |\. All rights reserved\.$~u', '', $text('//p[@class="rights"]')),
+        'rights' => preg_replace('~^© \d+ ~u', '', $text('//p[@class="rights"]')),
         'place' => $text('//p[@class="place"]'),
         'name' => explode(',', $text('//title'))[0], 'description' => $text('//meta[@name="description"]/@content'),
         'about' => implode("\n\n", $paragraphs), 'portrait' => str_replace('-grey-900.webp', '', $about('//img[@class="portrait"]/@src')),

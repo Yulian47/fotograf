@@ -4,19 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!--head-->
-  <title>Contact | Elias Nordhaug, Photographer</title>
-  <meta name="description" content="Contact the photographer in Oslo.">
+  <title>Contact | Elias Nordhaug, Photographer in Oslo</title>
+  <meta name="description" content="Book Elias Nordhaug, photographer in Oslo. Email, phone and a short request form.">
   <meta name="theme-color" content="#141414">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Contact | Elias Nordhaug, Photographer">
-  <meta property="og:description" content="Contact the photographer in Oslo.">
+  <meta property="og:title" content="Contact | Elias Nordhaug, Photographer in Oslo">
+  <meta property="og:description" content="Book Elias Nordhaug, photographer in Oslo. Email, phone and a short request form.">
   <meta property="og:image" content="https://yulian47.github.io/fotograf/images/og-grey.jpg">
+  <!--demo-->
+  <!-- Адреса демо: без адмінки замініть її на свою, з адмінкою все це підставляється само -->
+  <link rel="canonical" href="https://yulian47.github.io/fotograf/contact.html">
+  <!--/demo-->
   <!--/head-->
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/saira-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=35">
-  <script src="page.js?v=35"></script>
+  <link rel="stylesheet" href="style.css?v=36">
+  <script src="page.js?v=36"></script>
+  <script src="contact.js?v=36" defer></script>
 </head>
 <body class="page">
   <!-- Усе в квадратних дужках, нулі та контакти — заглушки, їх треба замінити. -->
@@ -41,6 +46,15 @@
             <div><dt>Instagram</dt><dd>@fotografoslo <small>(example)</small></dd></div>
             <div><dt>Based in</dt><dd>Oslo, Norway</dd></div>
           </dl>
+          <form class="request" id="request" action="send.php" method="post">
+            <h2>Book a shoot</h2>
+            <label>Name <input name="name" required maxlength="80" autocomplete="name"></label>
+            <label>Email <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+            <label>Message <textarea name="message" required maxlength="3000" rows="2"></textarea></label>
+            <label hidden>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label>
+            <div><button>Send</button><p role="status">Your details are used only to answer you.</p></div>
+          </form>
+          <p class="note credit">Design and development: <a href="https://www.filigranadigital.no/">Filigrana Digital</a></p>
         </section>
       </li>
       <!--/contact-->
@@ -48,7 +62,7 @@
   </main>
 
   <footer class="foot">
-    <p class="rights">© 2026 Filigrana Digital. All rights reserved.</p>
+    <p class="rights">© 2026 Elias Nordhaug</p>
   </footer>
 
   <a class="menu-button" href="./">

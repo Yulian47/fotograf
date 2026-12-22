@@ -7,9 +7,17 @@ require __DIR__ . '/admin/lib.php';
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-cache');
 $page = $_GET['page'] ?? 'index';
+if ($page === 'robots') {
+    header('Content-Type: text/plain; charset=utf-8');
+    exit("User-agent: *\nAllow: /\n\nSitemap: " . base_url() . "sitemap.xml\n");
+}
 if (!in_array($page, PAGES, true)) $page = 'index';
 $content = load_content();
-$html = $content ? render($content, $page) : file_get_contents(ROOT . "/$page.html");
+if (($_GET['page'] ?? '') === 'sitemap') {
+    header('Content-Type: application/xml; charset=utf-8');
+    exit(render_sitemap($content));
+}
+$html = $content ? render($content, $page) : preg_replace('~<!--demo-->.*?<!--/demo-->~s', '', file_get_contents(ROOT . "/$page.html"));
 if ($html === '') { // розділ порожній, тож сторінки немає
     header('Location: ./', true, 302);
     exit;

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yulian47.github.io/fotograf/sitemap.xml

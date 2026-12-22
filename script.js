@@ -133,7 +133,7 @@ rights.textContent = rights.textContent.replace(/\d{4}/, new Date().getFullYear(
 
 const marks = [
   iris, ...titleLetters(), ...[...document.querySelectorAll('.place, .rights')].flatMap(letters),
-  menuButton.querySelector('svg'), ...letters(menuButton.querySelector('span')),
+  menuButton.querySelector('svg'), ...[...document.querySelectorAll('.menu-button:not(dialog *) span, .book span')].flatMap(letters),
 ];
 let markBoxes = []; // місця літер на екрані, оновлює layout()
 const LIGHTMAP = 32; // сторона зменшеної копії фото, з якої беремо яскравість
