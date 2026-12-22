@@ -87,5 +87,5 @@ python3 tools/photos.py шлях/до/фото/*.jpg
 - Демофото: пакети [budgie-backgrounds](https://github.com/buddiesofbudgie/budgie-backgrounds) та
   ubuntu-wallpapers-focal (Matt McNulty, Ryan Stone, Brad Huchteman), CC0 1.0.
   Знімки обрізано, основні версії переведено в чорно-біле.
-- Шрифти Michroma (заголовки) і Geist (текст), лише латиниця: SIL Open Font License,
-  `fonts/Michroma-OFL.txt` і `fonts/Geist-OFL.txt`.
+- Шрифти Michroma (заголовки) і Saira (текст), лише латиниця: SIL Open Font License,
+  `fonts/Michroma-OFL.txt` і `fonts/Saira-OFL.txt`.
