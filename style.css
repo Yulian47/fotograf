@@ -42,8 +42,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex; align-items: center; height: var(--top); padding-inline: var(--edge);
   font: 400 1.25rem/1.3 var(--head); letter-spacing: -.01em;
 }
-.iris { display: inline-block; width: 1.25em; height: 1.25em; margin-right: .1em; vertical-align: -.265em; fill: currentColor; }
-.top h1 { white-space: pre-wrap; } /* довгий напис на телефоні стає у два рядки */
+.iris { display: inline-block; width: 1.25em; height: 1.25em; margin-right: .1em; vertical-align: -.05em; fill: currentColor; }
+.top h1 { white-space: pre-wrap; word-spacing: .45em; } /* довгий напис на телефоні стає у два рядки */
 .logo-word { white-space: nowrap; }
 
 /* Написи поверх фото. Ореол кольору тла: на чистому тлі непомітний, на строкатому фото відділяє літери */
