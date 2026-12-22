@@ -63,7 +63,7 @@ viewerImg.addEventListener('touchend', (e) => {
 const menu = document.querySelector('.menu');
 const menuButton = document.querySelector('.menu-button');
 const menuLabel = menuButton.querySelector('span');
-const behindMenu = document.querySelectorAll('.top, .hero');
+const behindMenu = document.querySelectorAll('.top, .hero, .foot');
 let menuOpen = false;
 
 function toggleMenu(open) {
@@ -272,8 +272,11 @@ function titleLetters() {
   return parts;
 }
 
+const rights = document.querySelector('.rights');
+rights.textContent = rights.textContent.replace(/\d{4}/, new Date().getFullYear());
+
 const marks = [
-  iris, ...titleLetters(),
+  iris, ...titleLetters(), ...[...document.querySelectorAll('.place, .rights')].flatMap(letters),
   menuButton.querySelector('svg'),
 ];
 const lasting = marks.length; // далі йдуть літери кнопки меню: вони міняються разом із написом
