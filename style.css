@@ -104,7 +104,7 @@ figcaption:empty { display: none; }
 }
 .table.loose img:not(.color) { opacity: var(--clear); }
 @media (hover: hover) and (pointer: fine) {
-  .table.loose img:not(.color) { filter: blur(calc(max(0, .45 - var(--depth)) * 2.6px)); }
+  .table.loose img:not(.color) { filter: blur(calc(max(0, .45 - var(--depth)) * 1.6px)); }
 }
 
 /* Поки скрипт не розставив фото, їх не видно */
