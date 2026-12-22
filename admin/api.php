@@ -61,8 +61,10 @@ function signed_in(): bool
 {
     $auth = secret('auth');
     $cookie = $_COOKIE['admin'] ?? '';
-    $until = (int) $cookie;
-    return $auth && is_string($cookie) && $until > time() && hash_equals(ticket($until, $auth), $cookie);
+    if (!is_string($cookie)) return false;
+    // Саме до крапки: "123.4e5…" PHP прочитав би як число зі степенем.
+    $until = (int) strstr($cookie, '.', true);
+    return $auth && $until > time() && hash_equals(ticket($until, $auth), $cookie);
 }
 
 function cookie(string $value, int $until): void
