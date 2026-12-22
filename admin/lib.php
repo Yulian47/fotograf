@@ -11,7 +11,7 @@ function load_content(): ?array
     $file = CONTENT . '/content.json';
     $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
     if (!is_array($data) || empty($data['photos'])) return null;
-    return $data + ['title' => $data['name'], 'place' => '', 'social' => array_fill_keys(array_keys(SOCIAL), ''), 'rights' => $data['title'] ?? $data['name']];
+    return $data + ['title' => $data['name'], 'place' => '', 'note' => '', 'social' => array_fill_keys(array_keys(SOCIAL), ''), 'rights' => $data['title'] ?? $data['name']];
 }
 
 function e(string $text): string
@@ -25,7 +25,7 @@ function render(array $c, string $page): string
     $sections = [
         'work' => render_themes($c['photos']),
         'about' => render_about($c),
-        'prices' => render_prices($c['prices']),
+        'prices' => render_prices($c['prices'], $c['note']),
         'contact' => render_contact($c['contact']),
     ];
     if (($sections[$page] ?? 'home') === '') return '';
@@ -137,13 +137,13 @@ function render_about(array $c): string
     return $inside === '' || $items === '' ? $inside : "$inside<ul class=\"social\">$items</ul>";
 }
 
-function render_prices(array $prices): string
+function render_prices(array $prices, string $note): string
 {
     $rows = '';
     foreach ($prices as $p) {
         $rows .= '<li><h2>' . e($p['title']) . '</h2><p class="price">' . e($p['price']) . '</p><p>' . e($p['text']) . '</p></li>';
     }
-    return $rows === '' ? '' : "<ul class=\"prices\">$rows</ul>";
+    return $rows === '' ? '' : "<ul class=\"prices\">$rows</ul>" . ($note === '' ? '' : '<p class="note">' . e($note) . '</p>');
 }
 
 function instagram(string $user): string

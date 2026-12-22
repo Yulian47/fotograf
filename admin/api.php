@@ -172,6 +172,7 @@ function demo(): array
         'name' => explode(',', $text('//title'))[0], 'description' => $text('//meta[@name="description"]/@content'),
         'about' => implode("\n\n", $paragraphs), 'portrait' => str_replace('-grey-900.webp', '', $about('//img[@class="portrait"]/@src')),
         'social' => array_fill_keys(array_keys(SOCIAL), ''), // у демо немає справжніх адрес
+        'note' => $price('//p[@class="note"]'),
         'prices' => $prices, 'contact' => $contact, 'photos' => $photos,
     ];
 }
@@ -241,6 +242,7 @@ function clean(array $in): array
     return [
         'title' => $title, 'rights' => line($in['rights'] ?? '', 60) ?: $title, 'place' => line($in['place'] ?? '', 40), 'name' => $name, 'description' => line($in['description'] ?? '', 300), 'about' => block($in['about'] ?? ''),
         'portrait' => photo_size($portrait) ? $portrait : '',
+        'note' => line($in['note'] ?? '', 200),
         'prices' => $prices, 'contact' => $contact, 'social' => $social, 'photos' => $photos,
     ];
 }

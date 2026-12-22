@@ -73,6 +73,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
         <p>If you sell to private customers in Norway, show the price including MVA. Without any rows, Prices disappears from the menu.</p>
         <ol id="price-list"></ol>
         <button type="button" id="add-price">Add a price</button>
+        <label>Note under the prices <input data-field="note" maxlength="200"></label>
       </section>
 
       <section id="contact">
@@ -127,7 +128,7 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
   <template id="price">
     <li>
       <label>Type of shoot <input data-key="title" maxlength="80"></label>
-      <label>Price <input data-key="price" maxlength="40" placeholder="from 3,500 NOK"></label>
+      <label>Price <input data-key="price" maxlength="40" placeholder="from 3,500 kr"></label>
       <label>What is included, when photos are ready <textarea data-key="text" rows="2" maxlength="400"></textarea></label>
       <button type="button" class="remove">Delete</button>
     </li>
