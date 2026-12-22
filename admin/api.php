@@ -158,6 +158,7 @@ function demo(): array
     foreach (CONTACTS as $key => $label) $contact[$key] = ltrim($text("//dt[.='$label']/following-sibling::dd"), '@');
     return [
         'title' => $text('//h1/span[@class="unseen"]'),
+        'rights' => preg_replace('~^© \d+ |\. All rights reserved\.$~u', '', $text('//p[@class="rights"]')),
         'place' => $text('//p[@class="place"]'),
         'name' => explode(',', $text('//title'))[0], 'description' => $text('//meta[@name="description"]/@content'),
         'about' => $text('//section[@id="about"]/p'), 'portrait' => '',
@@ -221,7 +222,7 @@ function clean(array $in): array
     if ($title === '') fail('Enter the heading at the top.');
     $portrait = $in['portrait'] ?? '';
     return [
-        'title' => $title, 'place' => line($in['place'] ?? '', 40), 'name' => $name, 'description' => line($in['description'] ?? '', 300), 'about' => block($in['about'] ?? ''),
+        'title' => $title, 'rights' => line($in['rights'] ?? '', 60) ?: $title, 'place' => line($in['place'] ?? '', 40), 'name' => $name, 'description' => line($in['description'] ?? '', 300), 'about' => block($in['about'] ?? ''),
         'portrait' => photo_size($portrait) ? $portrait : '',
         'prices' => $prices, 'contact' => $contact, 'photos' => $photos,
     ];

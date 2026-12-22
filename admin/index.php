@@ -55,8 +55,9 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; frame
 
       <section id="about">
         <h2>About</h2>
-        <label>Heading at the top <input data-field="title" maxlength="60"><small>The logo takes the place of the first capital O. The copyright line uses this heading too</small></label>
+        <label>Heading at the top <input data-field="title" maxlength="60"><small>The logo takes the place of the first capital O.</small></label>
         <label>Location in the top right corner <input data-field="place" maxlength="40"></label>
+        <label>Copyright holder <input data-field="rights" maxlength="60"><small>Shown at the bottom left. If empty, the heading is used</small></label>
         <label>Name <input data-field="name" maxlength="80"><small>For Google, social networks and the portrait</small></label>
         <label>Text <textarea data-field="about" rows="6" maxlength="3000"></textarea></label>
         <label>Description for Google and social networks <textarea data-field="description" rows="2" maxlength="300"></textarea></label>

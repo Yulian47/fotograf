@@ -9,7 +9,7 @@ function load_content(): ?array
     $file = CONTENT . '/content.json';
     $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
     if (!is_array($data) || empty($data['photos'])) return null;
-    return $data + ['title' => $data['name'], 'place' => ''];
+    return $data + ['title' => $data['name'], 'place' => '', 'rights' => $data['title'] ?? $data['name']];
 }
 
 function e(string $text): string
@@ -31,7 +31,7 @@ function render(array $c): string
         $html = preg_replace_callback("~<!--$name-->.*?<!--/$name-->~s", fn () => $part, $html);
     }
     $html = preg_replace_callback('~<p class="place">.*?</p>~s', fn () => $c['place'] === '' ? '' : '<p class="place">' . e($c['place']) . '</p>', $html);
-    $html = preg_replace_callback('~(<p class="rights">© \d+ ).*?(\. All)~su', fn ($r) => $r[1] . e($c['title']) . $r[2], $html);
+    $html = preg_replace_callback('~(<p class="rights">© \d+ ).*?(\. All)~su', fn ($r) => $r[1] . e($c['rights']) . $r[2], $html);
     return preg_replace_callback('~(<h1[^>]*>).*?</h1>~s', fn ($h1) => $h1[1] . render_title($c['title'], $h1[0]) . '</h1>', $html);
 }
 
