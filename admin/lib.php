@@ -1,0 +1,120 @@
+<?php
+// Спільне для сторінки й адмінки: де лежить вміст і як він стає HTML.
+const ROOT = __DIR__ . '/..';
+const CONTENT = ROOT . '/content'; // усе, що змінює замовник; код сюди нічого не постачає
+const CONTACTS = ['email' => 'Email', 'phone' => 'Phone', 'instagram' => 'Instagram', 'city' => 'Based in'];
+
+function load_content(): ?array
+{
+    $file = CONTENT . '/content.json';
+    $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    return is_array($data) && !empty($data['photos']) ? $data : null;
+}
+
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function render(array $c): string
+{
+    $parts = [
+        'head' => render_head($c),
+        'photos' => implode("\n", array_map('render_photo', $c['photos'])),
+        'about' => render_about($c),
+        'prices' => render_prices($c['prices']),
+        'contact' => render_contact($c['contact']),
+    ];
+    $html = file_get_contents(ROOT . '/index.html');
+    foreach ($parts as $name => $part) {
+        $html = preg_replace_callback("~<!--$name-->.*?<!--/$name-->~s", fn () => $part, $html);
+    }
+    return preg_replace_callback('~<h1>.*?</h1>~s', fn () => '<h1>' . e($c['name']) . '</h1>', $html);
+}
+
+function render_head(array $c): string
+{
+    $title = e($c['name'] . ', Photographer');
+    $about = e($c['description']);
+    $image = is_file(CONTENT . '/og.jpg') ? 'content/og.jpg?' . filemtime(CONTENT . '/og.jpg') : 'images/og-grey.jpg';
+    $host = preg_replace('/[^\w.:-]/', '', $_SERVER['HTTP_HOST'] ?? '');
+    $folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    $url = e("https://$host$folder/$image");
+    return <<<HTML
+    <title>$title</title>
+      <meta name="description" content="$about">
+      <meta name="theme-color" content="#f1f1f1">
+      <meta property="og:type" content="website">
+      <meta property="og:title" content="$title">
+      <meta property="og:description" content="$about">
+      <meta property="og:image" content="$url">
+    HTML;
+}
+
+function render_photo(array $p): string
+{
+    $src = e($p['src']);
+    $theme = e($p['theme']);
+    $place = e($p['place']);
+    $alt = e($p['alt'] ?: ($p['place'] ?: 'Photo'));
+    [$w, $h] = [(int) $p['w'], (int) $p['h']];
+    $ratio = number_format($w / $h, 3, '.', '');
+    return <<<HTML
+            <figure data-theme="$theme" style="--r:$ratio">
+              <a href="$src-color-2000.webp"><img src="$src-grey-900.webp" data-color="$src-color-900.webp" width="$w" height="$h" alt="$alt"></a>
+              <figcaption>$place</figcaption>
+            </figure>
+    HTML;
+}
+
+// Порожній розділ у меню не потрапляє.
+function render_panel(string $id, string $label, string $inside): string
+{
+    return $inside === '' ? '' : <<<HTML
+    <li>
+            <button type="button" aria-expanded="false" aria-controls="$id">$label</button>
+            <section class="panel" id="$id" aria-label="$label" hidden>
+              $inside
+            </section>
+          </li>
+    HTML;
+}
+
+function render_about(array $c): string
+{
+    $inside = '';
+    if ($c['portrait'] !== '') {
+        $inside = '<img class="portrait" src="' . e($c['portrait']) . '-grey-900.webp" alt="' . e('Portrait of ' . $c['name']) . '">';
+    }
+    foreach (preg_split('/\R+/', $c['about'], -1, PREG_SPLIT_NO_EMPTY) as $paragraph) {
+        $inside .= '<p>' . e($paragraph) . '</p>';
+    }
+    return render_panel('about', 'About', $inside);
+}
+
+function render_prices(array $prices): string
+{
+    $rows = '';
+    foreach ($prices as $p) {
+        $rows .= '<li><h2>' . e($p['title']) . '</h2><p class="price">' . e($p['price']) . '</p><p>' . e($p['text']) . '</p></li>';
+    }
+    return render_panel('prices', 'Prices', $rows === '' ? '' : "<ul class=\"prices\">$rows</ul>");
+}
+
+function render_contact(array $contact): string
+{
+    $rows = '';
+    foreach (CONTACTS as $key => $label) {
+        $text = $contact[$key];
+        if ($text === '') continue;
+        $link = match ($key) {
+            'email' => 'mailto:' . $text,
+            'phone' => 'tel:' . preg_replace('/[^\d+]/', '', $text),
+            'instagram' => 'https://www.instagram.com/' . rawurlencode($text) . '/',
+            default => '',
+        };
+        $shown = e($key === 'instagram' ? "@$text" : $text);
+        $rows .= "<div><dt>$label</dt><dd>" . ($link ? '<a href="' . e($link) . "\">$shown</a>" : $shown) . '</dd></div>';
+    }
+    return render_panel('contact', 'Contact', $rows === '' ? '' : "<dl class=\"contacts\">$rows</dl>");
+}

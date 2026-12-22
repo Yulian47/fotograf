@@ -23,7 +23,7 @@ function show(index) {
   loader.onload = () => { if (figures[current] === figure) viewerImg.src = full; };
   loader.src = full;
 
-  viewerCaption.textContent = `${current + 1} of ${figures.length}. ${figure.querySelector('figcaption').textContent}`;
+  viewerCaption.textContent = [`${current + 1} of ${figures.length}`, figure.querySelector('figcaption').textContent].filter(Boolean).join('. ');
 }
 
 function openViewer(index) {

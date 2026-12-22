@@ -1,0 +1,58 @@
+@font-face { font-family: "Jost"; src: url("../fonts/jost-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 88px; }
+body { margin: 0; background: #f1f1f1; color: #141414; font: 400 1.0625rem/1.45 "Jost", "Helvetica Neue", sans-serif; }
+h1, h2 { margin: 0; font-weight: 500; font-size: 1.75rem; line-height: 1.2; }
+p { margin: 0; max-width: 62ch; }
+a { color: inherit; text-underline-offset: 4px; }
+ol { list-style: none; margin: 0; padding: 0; }
+:focus-visible, .add:focus-within { outline: 3px solid #141414; outline-offset: 2px; }
+
+label { display: grid; gap: 4px; font-weight: 500; }
+small { font-size: .9375rem; font-weight: 400; color: #555; }
+input, textarea, select { width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid #8a8a8a; border-radius: 6px; background: #fff; color: inherit; font: inherit; font-weight: 400; }
+textarea { resize: vertical; }
+::placeholder { color: #757575; }
+button, .add { display: inline-grid; place-items: center; min-height: 46px; padding: 8px 18px; border: 1px solid #141414; border-radius: 6px; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+.main { background: #141414; color: #fff; }
+button:disabled, .busy .add { opacity: .45; cursor: default; }
+.busy .add { pointer-events: none; }
+.add input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+.add { position: relative; }
+.remove { border-color: #a3201c; color: #a3201c; }
+.error:empty { display: none; }
+.error, .problem { color: #a3201c; }
+
+.gate { display: grid; gap: 20px; max-width: 420px; margin: 12vh auto; padding: 0 20px; }
+code { overflow-wrap: anywhere; }
+
+.bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 20px; padding: 12px clamp(16px, 4vw, 40px); background: #f1f1f1; border-bottom: 1px solid #d2d2d2; }
+#status { flex: 1; }
+main { max-width: 1240px; margin: auto; padding: 24px clamp(16px, 4vw, 40px) 80px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.tabs a { padding: 8px 0; }
+section { display: grid; justify-items: start; gap: 20px; padding-top: 48px; }
+section > label:not(.add), #password { width: 100%; max-width: 620px; }
+#password { display: grid; justify-items: start; gap: 20px; }
+#password label { width: 100%; }
+#count { color: #666; font-weight: 400; }
+
+#photo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 24px; width: 100%; }
+#photo-list li { display: grid; grid-template-rows: auto 1fr; border-radius: 6px; background: #fff; overflow: hidden; }
+#photo-list img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: contain; background: #dcdcdc; }
+#photo-list li > div { display: grid; align-content: start; gap: 14px; padding: 16px; }
+.row { display: flex; align-items: end; gap: 10px; }
+.row label:first-child { flex: 1; }
+.row .add, .row button { padding-inline: 12px; }
+
+.portrait { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.portrait img { width: 160px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; }
+#price-list { display: grid; gap: 24px; width: 100%; max-width: 620px; }
+#price-list li { display: grid; justify-items: start; gap: 14px; padding-bottom: 24px; border-bottom: 1px solid #d2d2d2; }
+#price-list label { width: 100%; }
+
+dialog { width: min(420px, calc(100% - 32px)); padding: 28px; border: 0; border-radius: 6px; }
+dialog form { display: grid; gap: 18px; }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+@media (max-width: 480px) { .bar { gap: 12px; } #status { font-size: .9375rem; line-height: 1.25; } }
