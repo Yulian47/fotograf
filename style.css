@@ -10,13 +10,14 @@
   --ink: #141414;
   --line: #d2d2d2;
   --dark: #141414;
-  --edge: clamp(16px, 2.2vw, 40px);
+  --edge: clamp(16px, 2.2vw, 2.5rem);
   --radius: 6px;
-  --top: 60px;
+  --top: 3.75rem;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* До 1920 px розмір звичайний, на ширших моніторах усе росте разом з екраном */
+html { -webkit-text-size-adjust: 100%; font-size: clamp(100%, 5.9px + .526vw, 200%); overscroll-behavior: none; }
 body {
   margin: 0;
   background: var(--ground);
@@ -36,7 +37,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex; align-items: center; gap: 10px; height: var(--top); padding-inline: var(--edge);
   font-size: 1.25rem; font-weight: 500; letter-spacing: -.01em;
 }
-.iris { width: 30px; height: 30px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.iris { width: 1.875rem; height: 1.875rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .top h1 { white-space: pre; }
 
 /* Написи поверх фото. Ореол кольору тла: на чистому тлі непомітний, на строкатому фото відділяє літери */
@@ -111,10 +112,10 @@ figcaption {
 /* Меню: діафрагма в куті, екран відкривається колом із неї */
 .menu-button {
   position: fixed; right: calc(var(--edge) - 8px); bottom: 5px; z-index: 6;
-  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 8px; border: 0; background: none;
+  display: flex; align-items: center; gap: 10px; min-height: 3rem; padding: 0 8px; border: 0; background: none;
   font-size: 1.25rem; font-weight: 500; letter-spacing: -.01em; transition: color .35s;
 }
-.menu-button svg { width: 36px; height: 36px; flex: none; }
+.menu-button svg { width: 2.25rem; height: 2.25rem; flex: none; }
 .blades { fill: currentColor; stroke: var(--ground); stroke-width: 1.1; transition: rotate .7s cubic-bezier(.2, .8, .2, 1), stroke .35s; }
 .blades rect { stroke: none; }
 .blades rect, .blades path { transition: translate .7s cubic-bezier(.2, .8, .2, 1); }
@@ -126,21 +127,23 @@ figcaption {
 }
 .menu-button .white .blades { stroke: var(--dark); }
 .menu-button[aria-expanded="true"], .menu-button[aria-expanded="true"] .mark { color: var(--ground); text-shadow: none; }
+/* Тло, щоб довгий розділ не просвічував крізь Close */
+.menu-button[aria-expanded="true"] { background: var(--dark); border-radius: 2rem; }
 .menu-button[aria-expanded="true"] .blades { rotate: 60deg; stroke: var(--dark); }
 .menu-button[aria-expanded="true"] rect { translate: 0 -9px; }
 .menu-button[aria-expanded="true"] .blades path { translate: -5.2px -9px; }
 
 .menu {
   position: fixed; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain;
-  --half: calc(50% + 2.5vw); --foot: 64px;
+  --half: calc(50% + 2.5vw); --foot: 4rem;
   display: grid; align-items: center; padding: clamp(24px, 5vh, 56px) var(--half) var(--foot) var(--edge);
   background: var(--dark); color: var(--ground);
-  clip-path: circle(0 at calc(100% - var(--edge) - 18px) calc(100% - 29px)); visibility: hidden;
+  clip-path: circle(0 at calc(100% - var(--edge) - 1.125rem) calc(100% - 1.8rem)); visibility: hidden;
   transition: clip-path .75s cubic-bezier(.7, 0, .2, 1), visibility 0s .75s;
 }
-.menu.open { clip-path: circle(150vmax at calc(100% - var(--edge) - 18px) calc(100% - 29px)); visibility: visible; transition-delay: 0s; }
+.menu.open { clip-path: circle(150vmax at calc(100% - var(--edge) - 1.125rem) calc(100% - 1.8rem)); visibility: visible; transition-delay: 0s; }
 .menu ul, .menu dl { margin: 0; padding: 0; list-style: none; }
-.menu h3 { margin: 0; font: inherit; font-weight: 500; }
+.menu h2 { margin: 0; font: inherit; font-weight: 500; }
 .menu button { border: 0; background: none; text-align: left; }
 .menu-list > li > button {
   padding: 0; font-size: clamp(2.5rem, min(7.5vw, 14vh), 7rem); line-height: 1.15; letter-spacing: -.03em;
@@ -162,9 +165,10 @@ figcaption {
 .themes span { display: block; margin-top: 8px; font-weight: 500; }
 .themes button[aria-pressed="true"] span { text-decoration: underline; text-underline-offset: 5px; }
 .themes small { font: inherit; font-weight: 400; opacity: .65; }
-.portrait { width: min(240px, 60%); height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
+.portrait { justify-self: start; width: auto; height: min(18.75rem, 44svh); aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
 div.portrait { display: grid; place-items: center; background: #333; }
 .prices li { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; padding: 18px 0; border-top: 1px solid #4a4a4a; }
+.price { white-space: nowrap; }
 .prices li > :last-child { grid-column: 1 / -1; color: #c4c4c4; }
 .contacts { display: grid; gap: 20px; }
 .contacts dt { font-size: 1rem; color: #c4c4c4; }
@@ -174,7 +178,7 @@ div.portrait { display: grid; place-items: center; background: #333; }
   .menu-list > li > button:hover { opacity: 1; translate: 14px 0; }
   .themes button:hover .color { opacity: 1; }
 }
-@media (max-width: 760px) {
+@media (max-width: 560px), (max-width: 760px) and (orientation: portrait) {
   .menu { --half: var(--edge); align-items: start; }
   .panel { position: static; overflow: visible; padding: 14px 0 28px; font-size: 1.125rem; }
 }
@@ -191,9 +195,17 @@ div.portrait { display: grid; place-items: center; background: #333; }
 
 @media (max-width: 560px) {
   .viewer-bar { flex-direction: column; align-items: stretch; }
-  .viewer-nav button { flex: 1; }
+  .viewer-nav button { flex: 1; padding-inline: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+
+/* Без JavaScript меню стоїть під фото одразу розгорнутим, а кнопка й теми не потрібні */
+@media (scripting: none) {
+  .menu-button, .menu-list > li:first-child { display: none; }
+  .menu { position: static; clip-path: none; visibility: visible; padding: 40px var(--edge); }
+  .menu-list > li > button { color: inherit; pointer-events: none; }
+  .panel, .panel[hidden] { display: grid; position: static; overflow: visible; padding: 14px 0 40px; }
 }

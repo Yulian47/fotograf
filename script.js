@@ -74,7 +74,10 @@ function toggleMenu(open) {
   menuButton.setAttribute('aria-expanded', open);
   menuLabel.textContent = open ? 'Close' : 'Menu';
   markMenu();
-  if (open) openPanel('work');
+  if (open) {
+    openPanel('work');
+    menu.scrollTop = 0;
+  }
 }
 
 const panelButtons = [...menu.querySelectorAll('.menu-list > li > button')];
@@ -88,7 +91,10 @@ function openPanel(id) {
   }
 }
 for (const button of panelButtons) {
-  button.addEventListener('click', () => openPanel(button.getAttribute('aria-controls')));
+  button.addEventListener('click', () => {
+    openPanel(button.getAttribute('aria-controls'));
+    button.scrollIntoView({ block: 'nearest' }); // на телефоні попередній розділ згортається й зсуває слова
+  });
 }
 
 // Work: теми беремо з data-theme у фото. Обкладинка теми — її перше фото, для All — останнє з усіх.
@@ -128,6 +134,7 @@ const themeButtons = [ALL, ...new Set(photos.map((f) => f.dataset.theme).filter(
   return button;
 });
 
+menu.inert = true;
 menuButton.hidden = false;
 menuButton.addEventListener('click', () => toggleMenu(!menuOpen));
 window.addEventListener('keydown', (e) => {
@@ -280,7 +287,7 @@ function measureMarks() {
   markBoxes = marks.map((el) => {
     el.classList.add('mark');
     const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, half: r.height && el instanceof SVGElement ? 13 : r.width / 2 };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, half: el instanceof SVGElement ? el.clientWidth * 0.4 : r.width / 2 };
   });
 }
 
@@ -507,7 +514,8 @@ table.addEventListener('pointermove', (e) => {
     dragged = true;
     setVertical(Math.abs(dy) > Math.abs(dx));
     const card = cards.find((c) => c.el === drag.figure);
-    if (card) drag.direction = (vertical ? card.loose : card.inRow).line.direction;
+    // Картка, що є лише в рядах, у хаотичній розкладці стоїть на місці (0): тоді лишаємо звичайний напрям.
+    if (card) drag.direction = (vertical ? card.loose : card.inRow).line.direction || -1;
     table.setPointerCapture(e.pointerId);
     table.classList.add('dragging');
   }
@@ -540,12 +548,28 @@ function addColor(el) {
   color.className = 'color';
   color.alt = '';
   color.src = grey.dataset.color;
-  color.decode().then(() => grey.after(color), () => {});
+  color.decode().then(() => {
+    if (!el.querySelector('.color')) grey.after(color); // теми могли перемкнути, поки вантажилося
+  }, () => {});
+}
+
+// На великому чи щільному екрані збільшеному фото бракує 900 px: під курсором підставляємо повний розмір.
+async function sharpen(figure) {
+  const color = figure.querySelector('.color');
+  if (!color || color.dataset.sharp || figure.offsetWidth * 1.28 * devicePixelRatio <= 900) return;
+  color.dataset.sharp = 'yes';
+  const full = new Image();
+  full.src = figure.querySelector('a').href;
+  try {
+    await full.decode();
+    color.src = full.src;
+  } catch { /* лишається менша версія */ }
 }
 
 table.addEventListener('pointermove', (e) => {
   const figure = e.pointerType === 'mouse' && !drag && e.target.closest('figure');
   if (!figure) return;
+  if (!table.classList.contains('moving')) sharpen(figure);
   const box = figure.getBoundingClientRect();
   figure.style.setProperty('--look-x', `${(0.5 - (e.clientX - box.left) / box.width) * 9}%`);
   figure.style.setProperty('--look-y', `${(0.5 - (e.clientY - box.top) / box.height) * 9}%`);
@@ -583,5 +607,9 @@ portrait.addEventListener('change', () => {
 deal();
 layout();
 new ResizeObserver(layout).observe(table);
+document.fonts.ready.then(() => { // зі справжнім шрифтом літери стоять інакше
+  measureMarks();
+  tint();
+});
 table.getBoundingClientRect(); // розкладка застосовується одразу, без переходів
 table.classList.add('ready'); // до першої розкладки фото сховані
